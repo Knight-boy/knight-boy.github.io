@@ -1294,7 +1294,7 @@ html.dark-mode-early .post-date {
       display: flex;
       flex-direction: column;
 
-      padding: 1.25rem 1.25rem 1.45rem;
+      padding: 1rem 1.25rem 1.1rem;
 
       border: 1px solid var(--border-color, rgba(127, 127, 127, 0.25));
       border-radius: 0.8rem;
@@ -1309,8 +1309,11 @@ html.dark-mode-early .post-date {
       /* Uniform header block: the title always reserves two lines (clamped
          with an ellipsis beyond that) and the date line never wraps, so
          covers and summaries start at the same height in every card of a
-         row. */
+         row. `margin` resets the theme's `article.post h1` 1.4em top margin,
+         which doubles the gap between the card edge and the title. */
       .post-title {
+        margin: 0 0 0.35rem;
+
         font-size: 1.3rem;
         line-height: 1.35;
 
