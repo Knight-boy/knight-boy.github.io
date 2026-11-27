@@ -59,6 +59,24 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     margin-bottom: 0.25rem;
+
+    // Wide-screen (inline) mode: the title collapses the panel — mirrored
+    // into the `.toc-btn` tab by the script. In overlay mode the click is a
+    // no-op guarded from the script.
+    cursor: pointer;
+    user-select: none;
+
+    .icon-arrow-left2 {
+      display: inline-block;
+      margin-left: 0.35rem;
+      font-size: 0.9em;
+      transform: scaleX(-1); // right-pointing: "collapse toward the edge"
+      transition: transform 0.2s ease;
+    }
+
+    &:hover {
+      color: var(--body-color);
+    }
   }
 
   // Top-level list (the only direct child ul — the panel's previous child

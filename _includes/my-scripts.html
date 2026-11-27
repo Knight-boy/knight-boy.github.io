@@ -20,6 +20,15 @@ It has two modes:
     var items = [];
     var overlay = false;
     var open = false;
+    var collapsed = false;
+    try { collapsed = localStorage.getItem('hy-toc') === 'closed'; } catch (e) { collapsed = false; }
+
+    /* Inline (wide-screen) collapse, persisted like the sidebar preference:
+       when collapsed, the panel hides and the `.toc-btn` tab reappears. */
+    function setCollapsed(v) {
+      collapsed = v;
+      try { localStorage.setItem('hy-toc', v ? 'closed' : 'open'); } catch (e) { /* ignore */ }
+    }
 
     function isPostPage() {
       var main = d.getElementById('_main');
@@ -60,7 +69,8 @@ It has two modes:
 
     function setBtn() {
       if (!btn) return;
-      btn.style.display = (overlay && !open && items.length) ? 'flex' : 'none';
+      var show = items.length && ((overlay && !open) || (!overlay && collapsed));
+      btn.style.display = show ? 'flex' : 'none';
     }
 
     function close() {
@@ -84,9 +94,8 @@ It has two modes:
 
     function toggle(e) {
       e && e.preventDefault();
-      if (!overlay) return;
-      open = !open;
-      apply();
+      if (overlay) { open = !open; apply(); return; }
+      if (collapsed) { setCollapsed(false); apply(); }
     }
 
     function hide() {
@@ -128,9 +137,13 @@ It has two modes:
         overlay = false;
         open = false;
         panel.classList.remove('overlay', 'toc-open');
-        panel.style.display = 'block';
-        panel.style.left = Math.round(rect.right + 16) + 'px';
-        panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
+        if (collapsed) {
+          panel.style.display = 'none';
+        } else {
+          panel.style.display = 'block';
+          panel.style.left = Math.round(rect.right + 16) + 'px';
+          panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
+        }
       } else if (mode === 'overlay') {
         overlay = true;
         panel.classList.add('overlay');
@@ -176,7 +189,18 @@ It has two modes:
 
       var title = d.createElement('div');
       title.className = 'toc-title';
+      title.setAttribute('role', 'button');
+      title.setAttribute('tabindex', '0');
+      title.setAttribute('aria-label', '收起文章目录');
       title.textContent = '文章目录';
+      var chev = d.createElement('span');
+      chev.className = 'icon-arrow-left2';
+      chev.setAttribute('aria-hidden', 'true');
+      title.appendChild(chev);
+      title.addEventListener('click', function () { if (!overlay) { setCollapsed(true); apply(); } });
+      title.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!overlay) { setCollapsed(true); apply(); } }
+      });
       panel.appendChild(title);
 
       var outUl = d.createElement('ul');
