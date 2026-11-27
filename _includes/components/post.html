@@ -32,9 +32,15 @@
     </p>
 
     {% assign alt = false %}
-    {% unless hide_image %}{% if post.image %}
+    {% comment %}
+      Cards always show a cover: `default.png` is used when a post has no
+      `image`. Passed explicitly by the blog layout via `fallback_cover`, so
+      article pages (no_excerpt) keep their "image only when set" behaviour.
+    {% endcomment %}
+    {% assign cover = post.image | default: include.fallback_cover %}
+    {% unless hide_image %}{% if cover %}
       <div class="img lead sixteen-nine">
-        {% include components/hy-img.html img=post.image alt=post.title %}
+        {% include components/hy-img.html img=cover alt=post.title %}
       </div>
       {% assign alt = '' %}
     {% endif %}{% endunless %}
@@ -45,7 +51,7 @@
   {% if no_excerpt %}
     {{ post.content }}
   {% else %}
-    {{ post.excerpt }}
+    <div class="post-excerpt">{{ post.excerpt }}</div>
 
     {% capture post_title %}<a class="heading flip-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>{% endcapture %}
     {% assign text = site.data.strings.continue_reading | default:"Continue reading <!--post_title-->" %}

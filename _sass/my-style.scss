@@ -1315,6 +1315,20 @@ html.dark-mode-early .post-date {
         font-size: 0.75rem;
       }
 
+      /* Card summary: the curated front-matter description, clamped to three
+         lines. The raw excerpt is hidden on cards — it duplicates the
+         description and can contain images/code that break the card rhythm. */
+      .message {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .post-excerpt {
+        display: none;
+      }
+
       > footer {
         margin-top: auto;
       }
@@ -1324,6 +1338,25 @@ html.dark-mode-early .post-date {
     > footer {
       grid-column: 1 / -1;
     }
+  }
+}
+
+/* Keep the wider grid clear of the fixed sidebar. From the dynamic
+   breakpoint (1666px) up the theme centres `.content` with `margin: auto`,
+   tuned for the 48rem reading column; a 64rem canvas then starts at
+   (100% - 64rem) / 2, which is less than the 21rem drawer on screens just
+   above the breakpoint, so the first column slides underneath it. The CSS
+   `max()` below keeps a sidebar-width floor while still centring once the
+   viewport is wide enough. It is written through `unquote()` because the
+   Pages build uses Ruby Sass, whose own `max()` would try to evaluate the
+   `calc()` arguments and fail. Below the breakpoint the theme already
+   offsets by `$sidebar-width`, so those widths are left untouched. Scoped
+   to the blog grid: article pages keep the theme's reading column.
+   `html.sidebar-collapsed` still wins via its `!important` reset. */
+@media screen and (min-width: $break-point-dynamic) {
+  .content.layout-blog {
+    margin-left: unquote("max(calc(#{$sidebar-width} + 1rem), calc((100% - 64rem) / 2))");
+    margin-right: auto;
   }
 }
 
