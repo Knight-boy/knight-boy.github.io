@@ -1264,3 +1264,72 @@ html.dark-mode-early .post-date {
   src: url(/assets/fonts/roboto-slab-latin-400.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+
+/* === Home post grid =========================================================
+   The homepage (index.html → layout: blog) stacks posts in a single column.
+   From 48em up it becomes an auto-fit grid, so resizing the window goes
+   1 → 2 → 3 columns with no media-query jumps in between. Each post gets a
+   hairline border so the columns read as separate cards; pagination and the
+   footer span the full row. Scoped to .layout-blog, so article pages
+   (.layout-post) keep their single-column reading width. */
+.content.layout-blog {
+  > .post {
+    margin-bottom: 0;
+  }
+
+  @media screen and (min-width: 48em) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: 1.5rem;
+
+    /* A slightly wider canvas than the 48rem reading column, so two or three
+       cards fit side by side on desktop without shrinking the previews. */
+    max-width: 64rem;
+
+    > .post {
+      /* Equal-height cards per row: the card is a column flexbox and the
+         read-more footer is pushed to the bottom, so rows line up cleanly
+         even though excerpts have different lengths. */
+      display: flex;
+      flex-direction: column;
+
+      padding: 1.25rem 1.25rem 1.45rem;
+
+      border: 1px solid var(--border-color, rgba(127, 127, 127, 0.25));
+      border-radius: 0.8rem;
+
+      transition: border-color 0.2s, box-shadow 0.2s;
+
+      &:hover {
+        border-color: var(--text-muted, rgba(127, 127, 127, 0.55));
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      }
+
+      .post-title {
+        font-size: 1.3rem;
+        line-height: 1.35;
+      }
+
+      .post-date {
+        font-size: 0.75rem;
+      }
+
+      > footer {
+        margin-top: auto;
+      }
+    }
+
+    > .pagination,
+    > footer {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* Dark theme: the light shadow is invisible on dark cards, so drop it and
+   lean on the border highlight instead. */
+body.dark-mode .content.layout-blog > .post:hover,
+html.dark-mode-early .content.layout-blog > .post:hover {
+  box-shadow: none;
+}
