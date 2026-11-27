@@ -1278,14 +1278,6 @@ html.dark-mode-early .post-date {
     margin-bottom: 0;
   }
 
-  /* The theme's 6rem top / 12rem bottom padding is tuned for a single
-     reading column (the 12rem bottom reserves room for the absolutely
-     positioned page footer). A compact card grid needs much less air. */
-  @media screen {
-    padding-top: 2rem;
-    padding-bottom: 5rem;
-  }
-
   @media screen and (min-width: 48em) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
