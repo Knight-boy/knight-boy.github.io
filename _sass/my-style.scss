@@ -1290,13 +1290,17 @@ html.dark-mode-early .post-date {
    1 → 2 → 3 columns with no media-query jumps in between. Each post gets a
    hairline border so the columns read as separate cards; pagination and the
    footer span the full row. Scoped to .layout-blog, so article pages
-   (.layout-post) keep their single-column reading width. */
-.content.layout-blog {
-  > .post {
-    margin-bottom: 0;
-  }
-
+   (.layout-post) keep their single-column reading width.
+   The portfolio page (_layouts/portfolio.html → .layout-portfolio) renders
+   data-driven cards with the exact same styles, so its selectors are shared
+   below. */
+.content.layout-blog,
+.content.layout-portfolio {
   @media screen and (min-width: 48em) {
+    > .post {
+      margin-bottom: 0;
+    }
+
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
     gap: 1.5rem;
@@ -1378,6 +1382,7 @@ html.dark-mode-early .post-date {
       }
     }
 
+    > header,
     > .pagination,
     > footer {
       grid-column: 1 / -1;
@@ -1389,7 +1394,8 @@ html.dark-mode-early .post-date {
    left the narrow-screen fallback with the theme's roomy read-more). In the
    single-column fallback `margin-top: auto` collapses to 0 — also fine:
    the link simply follows the summary. */
-.content.layout-blog > .post > footer {
+.content.layout-blog > .post > footer,
+.content.layout-portfolio > .post > footer {
   margin-top: auto;
 
   .read-more {
@@ -1408,10 +1414,11 @@ html.dark-mode-early .post-date {
    and those widths are fine as-is. At and above it, centre the grid in the
    space to the right of the drawer: margin-left = drawer + (remaining -
    64rem) / 2 = 75% - 46rem. `html.sidebar-collapsed` still wins via its
-   `!important` reset. Scoped to the blog grid: article pages keep the
-   theme's centred reading column. */
+   `!important` reset. Scoped to the blog/portfolio grids: article pages
+   keep the theme's centred reading column. */
 @media screen and (min-width: $break-point-dynamic) {
-  .content.layout-blog {
+  .content.layout-blog,
+  .content.layout-portfolio {
     margin-left: calc(75% - 46rem);
     margin-right: auto;
   }
@@ -1420,7 +1427,9 @@ html.dark-mode-early .post-date {
 /* Dark theme: the light shadow is invisible on dark cards, so drop it and
    lean on the border highlight instead. */
 body.dark-mode .content.layout-blog > .post:hover,
-html.dark-mode-early .content.layout-blog > .post:hover {
+html.dark-mode-early .content.layout-blog > .post:hover,
+body.dark-mode .content.layout-portfolio > .post:hover,
+html.dark-mode-early .content.layout-portfolio > .post:hover {
   box-shadow: none;
 }
 
