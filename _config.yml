@@ -64,7 +64,9 @@ timezone:              Asia/Shanghai
 future:                true
 
 # Pagination configuration (used by the `blog` layout)
-paginate:              5
+# 6 = 3×2 on the home grid (and 2×3 at two columns), so a full page never
+# leaves a ragged last row. The final page may still be partial by nature.
+paginate:              6
 paginate_path:         /page-:num/
 
 
