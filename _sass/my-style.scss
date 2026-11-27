@@ -1403,3 +1403,19 @@ body.dark-mode .content.layout-blog > .post:hover,
 html.dark-mode-early .content.layout-blog > .post:hover {
   box-shadow: none;
 }
+
+// ============================================================================
+// Article tables: the theme pulls `table` 1rem into the left margin so its
+// border lines up with the old plain-`pre` code blocks. The custom code
+// blocks (`.cb-bar` / `.cb-body`, built by my-scripts) start at the text
+// edge instead, so the pull now makes tables stick out 1rem past the code
+// blocks. Drop it and let the first column's padding match the others.
+// ============================================================================
+article.post table:not(.highlight) {
+  margin-left: 0;
+
+  td:first-child,
+  th:first-child {
+    padding-left: 0.5rem;
+  }
+}
