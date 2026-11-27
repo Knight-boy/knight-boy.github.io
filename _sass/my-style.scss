@@ -1358,26 +1358,28 @@ html.dark-mode-early .post-date {
       .post-excerpt {
         display: none;
       }
-
-      > footer {
-        margin-top: auto;
-
-        /* The theme gives `.read-more` 2rem top / 3rem bottom margins —
-           fine for a full-page article, dead space inside a compact card. */
-        .read-more {
-          margin: 0;
-
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-      }
     }
 
     > .pagination,
     > footer {
       grid-column: 1 / -1;
     }
+  }
+}
+
+/* Card footer at every width (the rules above only kick in at 48em, which
+   left the narrow-screen fallback with the theme's roomy read-more). In the
+   single-column fallback `margin-top: auto` collapses to 0 — also fine:
+   the link simply follows the summary. */
+.content.layout-blog > .post > footer {
+  margin-top: auto;
+
+  .read-more {
+    margin: 0;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
