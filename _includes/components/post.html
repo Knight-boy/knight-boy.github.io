@@ -49,13 +49,13 @@
     {% comment %}
       Card descriptions are truncated server-side with an explicit ellipsis,
       so a cut-off is always visibly marked. Article pages (no_excerpt) show
-      the full description. 40 characters ≈ three lines on the narrowest
-      card column; the CSS line-clamp in my-style.scss remains as a safety
-      net for extreme viewports.
+      the full description. 32 characters ≈ two lines on the narrowest card
+      column; the CSS line-clamp in my-style.scss remains as a safety net
+      for extreme viewports.
     {% endcomment %}
     {% assign card_text = post.description %}
     {% unless no_excerpt %}
-      {% assign card_text = card_text | truncate: 40, "…" %}
+      {% assign card_text = card_text | truncate: 32, "…" %}
     {% endunless %}
 
     {% include components/message.html text=card_text hide=page.hide_description alt=alt %}

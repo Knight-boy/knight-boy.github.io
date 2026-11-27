@@ -1342,12 +1342,12 @@ html.dark-mode-early .post-date {
 
       /* Card summary: the curated front-matter description. It is already
          truncated server-side (post.html) with an explicit ellipsis, so this
-         three-line clamp is only a safety net for extreme viewports. The raw
+         two-line clamp is only a safety net for extreme viewports. The raw
          excerpt is hidden on cards — it duplicates the description and can
          contain images/code that break the card rhythm. */
       .message {
         display: -webkit-box;
-        -webkit-line-clamp: 3;
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
@@ -1359,8 +1359,11 @@ html.dark-mode-early .post-date {
       > footer {
         margin-top: auto;
 
-        /* "继续阅读：title" is one line per card, whatever the title length. */
+        /* The theme gives `.read-more` 2rem top / 3rem bottom margins —
+           fine for a full-page article, dead space inside a compact card. */
         .read-more {
+          margin: 0;
+
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -1376,20 +1379,17 @@ html.dark-mode-early .post-date {
 }
 
 /* Keep the wider grid clear of the fixed sidebar. From the dynamic
-   breakpoint (1666px) up the theme centres `.content` with `margin: auto`,
-   tuned for the 48rem reading column; a 64rem canvas then starts at
-   (100% - 64rem) / 2, which is less than the 21rem drawer on screens just
-   above the breakpoint, so the first column slides underneath it. The CSS
-   `max()` below keeps a sidebar-width floor while still centring once the
-   viewport is wide enough. It is written through `unquote()` because the
-   Pages build uses Ruby Sass, whose own `max()` would try to evaluate the
-   `calc()` arguments and fail. Below the breakpoint the theme already
-   offsets by `$sidebar-width`, so those widths are left untouched. Scoped
-   to the blog grid: article pages keep the theme's reading column.
-   `html.sidebar-collapsed` still wins via its `!important` reset. */
+   breakpoint (1666px) up the theme centres `.content` with `margin: auto`
+   AND widens the drawer to `50% - 28rem`, so the 64rem grid would start
+   underneath it. Below the breakpoint the theme offsets by `$sidebar-width`
+   and those widths are fine as-is. At and above it, centre the grid in the
+   space to the right of the drawer: margin-left = drawer + (remaining -
+   64rem) / 2 = 75% - 46rem. `html.sidebar-collapsed` still wins via its
+   `!important` reset. Scoped to the blog grid: article pages keep the
+   theme's centred reading column. */
 @media screen and (min-width: $break-point-dynamic) {
   .content.layout-blog {
-    margin-left: unquote("max(calc(#{$sidebar-width} + 1rem), calc((100% - 64rem) / 2))");
+    margin-left: calc(75% - 46rem);
     margin-right: auto;
   }
 }
