@@ -1306,18 +1306,45 @@ html.dark-mode-early .post-date {
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
       }
 
+      /* Uniform header block: the title always reserves two lines (clamped
+         with an ellipsis beyond that) and the date line never wraps, so
+         covers and summaries start at the same height in every card of a
+         row. */
       .post-title {
         font-size: 1.3rem;
         line-height: 1.35;
+
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+
+        min-height: 2.7em; /* two lines at the 1.35 line-height */
       }
 
       .post-date {
         font-size: 0.75rem;
+
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
-      /* Card summary: the curated front-matter description, clamped to three
-         lines. The raw excerpt is hidden on cards — it duplicates the
-         description and can contain images/code that break the card rhythm. */
+      /* Uniform 16:9 cover: source images of any ratio fill the frame
+         without changing the card geometry. */
+      .img.lead.sixteen-nine {
+        img,
+        hy-img {
+          height: 100%;
+          object-fit: cover;
+        }
+      }
+
+      /* Card summary: the curated front-matter description. It is already
+         truncated server-side (post.html) with an explicit ellipsis, so this
+         three-line clamp is only a safety net for extreme viewports. The raw
+         excerpt is hidden on cards — it duplicates the description and can
+         contain images/code that break the card rhythm. */
       .message {
         display: -webkit-box;
         -webkit-line-clamp: 3;
@@ -1331,6 +1358,13 @@ html.dark-mode-early .post-date {
 
       > footer {
         margin-top: auto;
+
+        /* "继续阅读：title" is one line per card, whatever the title length. */
+        .read-more {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
       }
     }
 
