@@ -2,7 +2,7 @@
 title: "常用前端库"
 date: 2018-09-16
 modified: 2019-04-01
-image: /assets/img/blog/default.png
+image: /assets/img/blog/og-default.jpg
 description: >
   Wow! 
 author: author2
