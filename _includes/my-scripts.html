@@ -21,6 +21,7 @@ It has two modes:
     var overlay = false;
     var open = false;
     var collapsed = false;
+    var hideTimer = null;
     try { collapsed = localStorage.getItem('hy-toc') === 'closed'; } catch (e) { collapsed = false; }
 
     /* Inline (wide-screen) collapse, persisted like the sidebar preference:
@@ -99,8 +100,42 @@ It has two modes:
     }
 
     function hide() {
-      if (panel) panel.style.display = 'none';
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      if (panel) {
+        panel.style.display = 'none';
+        panel.classList.remove('toc-closing');
+      }
       if (btn) btn.style.display = 'none';
+    }
+
+    /* Wide-screen fade (`.toc-closing` in my-style.scss): display the panel
+       first, then drop the class on the next frame so the transition runs;
+       hiding waits for the fade before flipping `display` to none. */
+    function showInline(rect) {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      panel.style.left = Math.round(rect.right + 16) + 'px';
+      panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
+      if (panel.style.display !== 'block') {
+        panel.style.display = 'block';
+        panel.classList.add('toc-closing');
+        void panel.offsetWidth; /* flush layout so the fade starts from hidden */
+        panel.classList.remove('toc-closing');
+      } else if (panel.classList.contains('toc-closing')) {
+        panel.classList.remove('toc-closing'); /* reverse an in-flight fade-out */
+      }
+    }
+
+    function hideInline() {
+      if (panel.style.display !== 'block') return;
+      if (hideTimer) clearTimeout(hideTimer);
+      panel.classList.add('toc-closing');
+      hideTimer = setTimeout(function () {
+        hideTimer = null;
+        if (collapsed && !overlay) {
+          panel.style.display = 'none';
+          panel.classList.remove('toc-closing');
+        }
+      }, 320); /* just past the 0.3s opacity transition */
     }
 
     function computeMode() {
@@ -138,14 +173,14 @@ It has two modes:
         open = false;
         panel.classList.remove('overlay', 'toc-open');
         if (collapsed) {
-          panel.style.display = 'none';
+          hideInline();
         } else {
-          panel.style.display = 'block';
-          panel.style.left = Math.round(rect.right + 16) + 'px';
-          panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
+          showInline(rect);
         }
       } else if (mode === 'overlay') {
         overlay = true;
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        panel.classList.remove('toc-closing');
         panel.classList.add('overlay');
         panel.classList[open ? 'add' : 'remove']('toc-open');
         panel.style.display = 'block';

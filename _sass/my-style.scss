@@ -31,6 +31,20 @@
   border-left: 1px solid var(--border-color);
   background: var(--body-bg);
 
+  // Wide-screen: the script re-measures `left`/`width` on every resize, so
+  // transition them to make window resizing glide instead of snapping.
+  transition: left 0.35s ease, width 0.35s ease,
+    opacity 0.3s ease, transform 0.3s ease;
+
+  // Wide-screen collapse: fade out and nudge toward the edge before the
+  // script flips `display` to none (overlay mode uses `transform` for its
+  // slide, hence the `:not(.overlay)` guard).
+  &:not(.overlay).toc-closing {
+    opacity: 0;
+    transform: translateX(0.5rem);
+    pointer-events: none;
+  }
+
   // Overlay mode (narrow screens): the panel covers the right side of the
   // viewport and slides in when toggled from the `.toc-btn` button.
   &.overlay {
@@ -39,7 +53,8 @@
     z-index: 30;
 
     box-shadow: -0.5rem 0 1.5rem rgba(0, 0, 0, 0.12);
-    transition: transform 0.3s ease, visibility 0.3s;
+    transition: transform 0.45s ease, visibility 0.45s,
+      left 0.35s ease, width 0.35s ease;
     will-change: transform;
 
     &:not(.toc-open) {
@@ -354,7 +369,13 @@ html.drawer-open .toc-panel {
 // ============================================================================
 @media screen and (min-width: 64em) {
   hy-drawer {
-    transition: width 0.25s ease;
+    transition: width 0.45s ease;
+  }
+
+  /* Declared outside the collapsed state so both directions animate
+     (previously only collapsing had a transition, so expanding snapped). */
+  .content {
+    transition: margin 0.45s ease;
   }
 
   html.sidebar-collapsed {
@@ -372,7 +393,6 @@ html.drawer-open .toc-panel {
     .content {
       margin-left: auto !important;
       margin-right: auto !important;
-      transition: margin 0.25s ease;
     }
   }
 }
