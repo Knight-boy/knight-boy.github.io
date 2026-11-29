@@ -367,47 +367,19 @@ html.drawer-open .toc-panel {
 // `_includes/my-head.html`. Pure CSS collapse — overrides the hy-drawer
 // widths and content offsets measured/expected by the theme.
 // ============================================================================
-$kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
-
 @media screen and (min-width: 64em) {
-  /* The theme sizes the backdrop to the whole viewport (`100vw`, centred with
-     `calc(50% - 50vw)`) so that `cover` frames the picture like a page
-     background. At that size it also always covers the drawer's visible
-     column, so it could never slide away together with the sidebar. Keep the
-     box — and therefore the framing — but clip the paint down to the column,
-     centred on it. The clip travels with the element, so it slides.
-     (`:not(.cover)`: the home page reuses the drawer as a full-page hero,
-     where the backdrop has to stay full width.) */
-  hy-drawer:not(.cover) .sidebar-bg {
-    left: 0;
-    width: 100%;
-    clip-path: inset(0 calc(50% - #{($sidebar-width / 2)}) 0 calc(50% - #{($sidebar-width / 2)}));
-  }
-
-  /* The drawer's visible window is the shadow panel's own paint box, which
-     cannot be animated from here — so slide the slotted sidebar inside it.
-     `left` (unlike a transform) leaves that panel's containing block alone:
-     transforming the host made the host the panel's containing block, which
-     collapsed the panel to the host's width mid-animation and pushed the
-     whole sidebar (backdrop included) out of the window until it ended. */
-  hy-drawer:not(.cover) .sidebar {
-    left: 0;
-    transition: left 0.8s ease;
-  }
-
-  /* The panel is the thing that stays put while the sidebar slides, and it
-     paints its own light-grey background (#e8e8e8) over the drawer column —
-     fine while the backdrop covers it, but once the sidebar slides away that
-     grey sheet stays behind and covers the re-centred content. The backdrop
-     is opaque and always spans the column, so the panel never needs to paint
-     anything. */
+  /* The drawer's visible window is the shadow panel's own paint box — a
+     viewport-wide, fixed-position element that the theme offsets to the left
+     by `100% - 21rem`, so only its right 21rem are on screen. Sliding anything
+     *inside* it leaves the window (and the grey background it paints over the
+     re-centred content) where it is; transforming the host makes the host the
+     panel's containing block, which collapses the panel to the host's width
+     mid-animation. The panel's own offset is driven by
+     `--hy-drawer-slide-width`, which `@property` (registered early in
+     `my-head.html`) turns into a transitionable <length-percentage> — so
+     slide the panel itself, window, backdrop, shadow and all. */
   hy-drawer:not(.cover) {
-    --hy-drawer-background: transparent;
-  }
-
-  /* Cover pages slide as a whole, as before. */
-  hy-drawer.cover {
-    transition: transform 0.8s ease;
+    transition: #{"--hy-drawer-slide-width"} 0.8s ease;
   }
 
   /* The theme's left divider bar: it keeps the sidebar's width, so it has to
@@ -422,22 +394,24 @@ $kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
   }
 
   html.sidebar-collapsed {
-    hy-drawer:not(.cover) .sidebar {
-      left: -#{$sidebar-width};
-    }
-
-    /* The panel's drop shadow sits on its own (unmoved) box, so it would hang
-       in the air over the content once the sidebar has slid away. */
+    /* Slid past the viewport by 2rem so the panel's own 1rem-blur drop shadow
+       leaves the screen with it. */
     hy-drawer:not(.cover) {
-      --hy-drawer-box-shadow: none;
-    }
-
-    hy-drawer {
+      --hy-drawer-slide-width: calc(100% + 2rem);
       pointer-events: none;
     }
 
+    /* Cover pages (the home page) position their panel from the drawer script
+       instead, so they keep the whole-element slide. */
     hy-drawer.cover {
       transform: translateX(-100%);
+    }
+
+    /* Before the drawer script upgrades the element there is no shadow panel,
+       so hide the slotted sidebar directly — it is then a plain child of the
+       fixed host and clipped by its overflow. */
+    hy-drawer:not(.loaded) .sidebar {
+      left: -#{$sidebar-width};
     }
 
     body::before {
@@ -448,18 +422,6 @@ $kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
       margin-left: auto !important;
       margin-right: auto !important;
     }
-  }
-}
-
-/* Very wide screens: the theme widens the drawer (and its divider bar) to
-   `calc(50% - #{$kb-r28})`, so the backdrop's clip has to follow. */
-@media screen and (min-width: $break-point-dynamic) {
-  hy-drawer:not(.cover) .sidebar-bg {
-    clip-path: inset(0 calc(25% + #{($kb-r28 / 2)}) 0 calc(25% + #{($kb-r28 / 2)}));
-  }
-
-  html.sidebar-collapsed hy-drawer:not(.cover) .sidebar {
-    left: calc(#{$kb-r28} - 50%);
   }
 }
 

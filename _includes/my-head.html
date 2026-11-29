@@ -13,6 +13,17 @@
   if (s === 'hidden' && document.documentElement) document.documentElement.className += ' sidebar-collapsed';
 })();
 </script>
+<style>
+/* Register the drawer's slide offset as an animatable custom property, so the
+   collapsible-sidebar CSS in my-style.scss can slide the drawer's shadow panel
+   (the drawer's visible window) itself. Must stay plain CSS — this file is not
+   run through Sass. */
+@property --hy-drawer-slide-width {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+</style>
 {% comment %}
 /* Preload the two first-paint font files (body regular + heading) so text
    doesn't wait for the CSS-driven font discovery. crossorigin is required
