@@ -361,6 +361,18 @@ html.drawer-open .toc-panel {
 }
 
 // ============================================================================
+// Sidebar backdrop.
+// The theme sizes it to the whole viewport (`100vw`, centred with
+// `calc(50% - 50vw)`), so it stays anchored to the viewport while the drawer
+// slides — the picture reads as a static layer behind moving content instead
+// of travelling with the sidebar. Match it to the drawer's box instead.
+// ============================================================================
+.sidebar-bg {
+  left: 0;
+  width: 100%;
+}
+
+// ============================================================================
 // Collapsible left sidebar (desktop only, ≥64em).
 // Toggled via the `_sidebar-toggle` navbar button (see `body/menu.html`),
 // state persisted in localStorage(hy-sidebar) and applied early from
@@ -370,9 +382,11 @@ html.drawer-open .toc-panel {
 @media screen and (min-width: 64em) {
   /* The drawer is fixed-positioned, so sliding it out of the viewport is
      enough — and unlike `display: none` a transform can animate, which is
-     what makes the *expand* direction smooth as well. */
+     what makes the *expand* direction smooth as well. No opacity fade: the
+     sidebar should read as a solid panel travelling in and out, backdrop
+     included. */
   hy-drawer {
-    transition: transform 0.8s ease, opacity 0.8s ease;
+    transition: transform 0.8s ease;
   }
 
   /* The theme's left divider bar: it keeps the sidebar's width, so it has to
@@ -389,7 +403,6 @@ html.drawer-open .toc-panel {
   html.sidebar-collapsed {
     hy-drawer {
       transform: translateX(-100%);
-      opacity: 0;
       pointer-events: none;
     }
 
