@@ -361,31 +361,42 @@ html.drawer-open .toc-panel {
 }
 
 // ============================================================================
-// Sidebar backdrop.
-// The theme sizes it to the whole viewport (`100vw`, centred with
-// `calc(50% - 50vw)`), so it stays anchored to the viewport while the drawer
-// slides — the picture reads as a static layer behind moving content instead
-// of travelling with the sidebar. Match it to the drawer's box instead.
-// ============================================================================
-.sidebar-bg {
-  left: 0;
-  width: 100%;
-}
-
-// ============================================================================
 // Collapsible left sidebar (desktop only, ≥64em).
 // Toggled via the `_sidebar-toggle` navbar button (see `body/menu.html`),
 // state persisted in localStorage(hy-sidebar) and applied early from
 // `_includes/my-head.html`. Pure CSS collapse — overrides the hy-drawer
 // widths and content offsets measured/expected by the theme.
 // ============================================================================
+$kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
+
 @media screen and (min-width: 64em) {
-  /* The drawer is fixed-positioned, so sliding it out of the viewport is
-     enough — and unlike `display: none` a transform can animate, which is
-     what makes the *expand* direction smooth as well. No opacity fade: the
-     sidebar should read as a solid panel travelling in and out, backdrop
-     included. */
-  hy-drawer {
+  /* The theme sizes the backdrop to the whole viewport (`100vw`, centred with
+     `calc(50% - 50vw)`) so that `cover` frames the picture like a page
+     background. At that size it also always covers the drawer's visible
+     column, so it could never slide away together with the sidebar. Keep the
+     box — and therefore the framing — but clip the paint down to the column,
+     centred on it. The clip travels with the element, so it slides.
+     (`:not(.cover)`: the home page reuses the drawer as a full-page hero,
+     where the backdrop has to stay full width.) */
+  hy-drawer:not(.cover) .sidebar-bg {
+    left: 0;
+    width: 100%;
+    clip-path: inset(0 calc(50% - #{($sidebar-width / 2)}) 0 calc(50% - #{($sidebar-width / 2)}));
+  }
+
+  /* The drawer's visible window is the shadow panel's own paint box, which
+     cannot be animated from here — so slide the slotted sidebar inside it.
+     `left` (unlike a transform) leaves that panel's containing block alone:
+     transforming the host made the host the panel's containing block, which
+     collapsed the panel to the host's width mid-animation and pushed the
+     whole sidebar (backdrop included) out of the window until it ended. */
+  hy-drawer:not(.cover) .sidebar {
+    left: 0;
+    transition: left 0.8s ease;
+  }
+
+  /* Cover pages slide as a whole, as before. */
+  hy-drawer.cover {
     transition: transform 0.8s ease;
   }
 
@@ -401,9 +412,16 @@ html.drawer-open .toc-panel {
   }
 
   html.sidebar-collapsed {
+    hy-drawer:not(.cover) .sidebar {
+      left: -#{$sidebar-width};
+    }
+
     hy-drawer {
-      transform: translateX(-100%);
       pointer-events: none;
+    }
+
+    hy-drawer.cover {
+      transform: translateX(-100%);
     }
 
     body::before {
@@ -414,6 +432,18 @@ html.drawer-open .toc-panel {
       margin-left: auto !important;
       margin-right: auto !important;
     }
+  }
+}
+
+/* Very wide screens: the theme widens the drawer (and its divider bar) to
+   `calc(50% - #{$kb-r28})`, so the backdrop's clip has to follow. */
+@media screen and (min-width: $break-point-dynamic) {
+  hy-drawer:not(.cover) .sidebar-bg {
+    clip-path: inset(0 calc(25% + #{($kb-r28 / 2)}) 0 calc(25% + #{($kb-r28 / 2)}));
+  }
+
+  html.sidebar-collapsed hy-drawer:not(.cover) .sidebar {
+    left: calc(#{$kb-r28} - 50%);
   }
 }
 
