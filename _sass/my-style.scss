@@ -372,6 +372,12 @@ html.drawer-open .toc-panel {
     transition: width 0.6s ease;
   }
 
+  /* The theme's left divider bar: it keeps the sidebar's width, so it has to
+     collapse together with the drawer (a leftover 0.5rem strip otherwise). */
+  body::before {
+    transition: width 0.6s ease;
+  }
+
   /* Declared outside the collapsed state so both directions animate
      (previously only collapsing had a transition, so expanding snapped). */
   .content {
@@ -387,7 +393,7 @@ html.drawer-open .toc-panel {
     }
 
     body::before {
-      width: 0.5rem;
+      width: 0;
     }
 
     .content {
