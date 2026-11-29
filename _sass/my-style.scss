@@ -395,6 +395,16 @@ $kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
     transition: left 0.8s ease;
   }
 
+  /* The panel is the thing that stays put while the sidebar slides, and it
+     paints its own light-grey background (#e8e8e8) over the drawer column —
+     fine while the backdrop covers it, but once the sidebar slides away that
+     grey sheet stays behind and covers the re-centred content. The backdrop
+     is opaque and always spans the column, so the panel never needs to paint
+     anything. */
+  hy-drawer:not(.cover) {
+    --hy-drawer-background: transparent;
+  }
+
   /* Cover pages slide as a whole, as before. */
   hy-drawer.cover {
     transition: transform 0.8s ease;
@@ -414,6 +424,12 @@ $kb-r28: ($content-width-5 / 2) + $content-margin-5; // 28rem, as in the theme
   html.sidebar-collapsed {
     hy-drawer:not(.cover) .sidebar {
       left: -#{$sidebar-width};
+    }
+
+    /* The panel's drop shadow sits on its own (unmoved) box, so it would hang
+       in the air over the content once the sidebar has slid away. */
+    hy-drawer:not(.cover) {
+      --hy-drawer-box-shadow: none;
     }
 
     hy-drawer {
