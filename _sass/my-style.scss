@@ -435,6 +435,20 @@ html.sidebar-collapsed .sidebar-toggle .icon-arrow-left2 {
   transform: scaleX(-1);
 }
 
+// ============================================================================
+// Page transitions.
+// `push-state.js` animates the incoming column in with
+// `translateY(-3rem) -> 0` while fading it, so after an in-site navigation the
+// article title slides down into place — the same "title drops by itself"
+// the load-time `fade-in` class used to cause. An `!important` declaration
+// outranks animations in the cascade, so pinning the transform keeps the fade
+// and drops the movement. (Full page loads no longer animate at all: the
+// `fade-in` class is gone — see `_includes/body/main.html`.)
+// ============================================================================
+#_main {
+  transform: none !important;
+}
+
 // The toggle button pinned to the right edge in overlay mode
 // (created and shown/hidden from `_includes/my-scripts.html`).
 .toc-btn {
