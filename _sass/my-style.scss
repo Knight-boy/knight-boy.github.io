@@ -621,6 +621,14 @@ article.post {
     min-width: 0;
     margin: 0;
     border-radius: 0;
+
+    /* See `.cb-linenos`: both of these animate between the measured full
+       height and the collapsed clamp. Vertical overflow never happens while
+       expanded (the pre grows with its content), so hiding it just keeps a
+       scrollbar from flashing mid-animation — the horizontal one stays. */
+    max-height: var(--cb-full, none);
+    overflow-y: hidden;
+    transition: max-height 0.6s ease;
   }
 
   .cb-linenos {
@@ -640,6 +648,13 @@ article.post {
 
     user-select: none;
     -webkit-user-select: none;
+
+    /* Collapse/expand animation: `my-scripts.html` measures the full height
+       into `--cb-full` on every toggle, so both endpoints are concrete
+       lengths (a `max-height: none` endpoint would snap instead). */
+    max-height: var(--cb-full, none);
+    overflow: hidden;
+    transition: max-height 0.6s ease;
   }
 
   .cb-actions {
@@ -679,18 +694,11 @@ article.post {
     pre {
       max-height: 23rem;
     }
-
-    .cb-linenos {
-      overflow: hidden;
-    }
-
-    pre {
-      /* Keep the horizontal scrollbar; only vertical overflow is clipped. */
-      overflow-y: hidden;
-    }
   }
 
-  &.cb-collapsed .cb-body::after {
+  /* The bottom fade belongs to the collapsed state only: declared here (with
+     opacity 0) so it can fade in and out instead of popping. */
+  .cb-body::after {
     content: '';
     position: absolute;
     left: 0;
@@ -698,7 +706,13 @@ article.post {
     bottom: 0;
     height: 3.5rem;
     pointer-events: none;
+    opacity: 0;
     background: linear-gradient(to bottom, transparent, var(--cb-code-bg));
+    transition: opacity 0.4s ease;
+  }
+
+  &.cb-collapsed .cb-body::after {
+    opacity: 1;
   }
 }
 

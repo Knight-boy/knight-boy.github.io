@@ -534,10 +534,40 @@ It has two modes:
       var btn = e.currentTarget;
       var block = btn.closest ? btn.closest('.highlight') : null;
       if (!block) return;
-      var collapsed = block.classList.toggle('cb-collapsed');
-      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      btn.textContent = collapsed ? '\u5C55\u5F00' : '\u6536\u8D77';
+      var collapsed = block.classList.contains('cb-collapsed');
+      /* The open state has no max-height, and `none` cannot be interpolated
+         against the collapsed clamp — so publish the real height as a length
+         first. `scrollHeight` still reports the full content height while the
+         block is clamped. */
+      var h = 0;
+      var parts = block.querySelectorAll('pre, .cb-linenos');
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].scrollHeight > h) h = parts[i].scrollHeight;
+      }
+      if (h) block.style.setProperty('--cb-full', h + 'px');
+      if (collapsed) {
+        block.classList.remove('cb-collapsed');
+      } else {
+        /* Flush the length into the computed style so the class change below
+           animates down from the full height instead of snapping out of
+           `none`. Purely a style flush — nothing moves yet. */
+        void block.offsetHeight;
+        block.classList.add('cb-collapsed');
+      }
+      btn.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
+      btn.textContent = collapsed ? '\u6536\u8D77' : '\u5C55\u5F00';
     }
+
+    /* Once the block is open again the measured length is not needed (and
+       could go stale if the root font size changes at a breakpoint), so drop
+       it back to `max-height: none` — visually identical. */
+    d.addEventListener('transitionend', function (e) {
+      if (e.propertyName !== 'max-height') return;
+      var block = e.target.closest ? e.target.closest('.highlight') : null;
+      if (block && !block.classList.contains('cb-collapsed')) {
+        block.style.removeProperty('--cb-full');
+      }
+    });
 
     function decorate() {
       var blocks = d.querySelectorAll('#_main .highlight');
