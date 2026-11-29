@@ -449,6 +449,16 @@ html.sidebar-collapsed .sidebar-toggle .icon-arrow-left2 {
   transform: none !important;
 }
 
+/* The FLIP transition clones the clicked card's title into a hidden overlay as
+   an `h1.page-title` and animates it to where the article title sits. That
+   clone is not inside `article.post`, so the theme's `article.post h1`
+   margin-top (1.4em) does not reach it and it lands one step too high — the
+   title then jumps down by that margin when the real title takes over.
+   Give the clone the same offset so the morph lands exactly on the title. */
+.animation-main .page-title {
+  margin-top: 1.4em;
+}
+
 // The toggle button pinned to the right edge in overlay mode
 // (created and shown/hidden from `_includes/my-scripts.html`).
 .toc-btn {
