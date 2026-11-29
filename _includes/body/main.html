@@ -1,6 +1,13 @@
+{% comment %}
+  No `fade-in` class on <main>: it plays the theme's initial-load entrance
+  animation (the whole column starts 3rem higher and slides down while fading
+  in), which reads as "the article title jumps down by itself after the page
+  opens". In-site navigations keep their transition — that one is done by
+  `push-state.js` through the Web Animations API, not by this class.
+{% endcomment %}
 <main
   id="_main"
-  class="content fade-in layout-{{ page.layout }}"
+  class="content layout-{{ page.layout }}"
   role="main"
   data-color="{{ color | escape }}"
   data-theme-color="{{ theme_color | escape }}"
