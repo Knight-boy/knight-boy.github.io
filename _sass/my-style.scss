@@ -1456,16 +1456,31 @@ html.dark-mode-early .post-date {
    left the narrow-screen fallback with the theme's roomy read-more). In the
    single-column fallback `margin-top: auto` collapses to 0 — also fine:
    the link simply follows the summary. */
-.content.layout-blog > .post > footer,
-.content.layout-portfolio > .post > footer {
-  margin-top: auto;
+.content.layout-blog > .post,
+.content.layout-portfolio > .post {
+  /* Compact the "continue reading" line: the theme leaves 2rem above it
+     (header margin) and 2rem below it (footer margin), and the description
+     band adds its own 1rem margin — on a card that reads as dead space
+     around the link. The card's own padding supplies the bottom gap. */
+  > header {
+    margin-bottom: 0.5rem;
+  }
 
-  .read-more {
-    margin: 0;
+  > header .message {
+    margin-bottom: 0;
+  }
 
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  > footer {
+    margin-top: auto;
+    margin-bottom: 0;
+
+    .read-more {
+      margin: 0;
+
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
 
