@@ -25,6 +25,16 @@
 }
 </style>
 {% comment %}
+  Render-blocking copy of the site stylesheet. The theme serves it as a
+  `rel="preload"` and only switches it to a stylesheet when its load event
+  fires, so the first paint runs on the inline critical CSS alone: the article
+  header comes up with the wrong type scale and spacing and then jumps into
+  place once the sheet lands. A real stylesheet link holds the first paint
+  until the CSS is applied. It is the same URL the theme preloads, so this
+  costs no extra request — it only removes the unstyled first frame.
+{% endcomment %}
+<link rel="stylesheet" href="{{ '/assets/css/hydejack-8.1.1.css' | relative_url }}">
+{% comment %}
 /* Preload the two first-paint font files (body regular + heading) so text
    doesn't wait for the CSS-driven font discovery. crossorigin is required
    for font preloads even for same-origin resources. */
