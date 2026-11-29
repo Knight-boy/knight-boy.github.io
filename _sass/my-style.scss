@@ -614,6 +614,14 @@ article.post {
     align-items: stretch;
     border-radius: 0 0 0.65rem 0.65rem;
     overflow: hidden;
+
+    /* Collapse/expand animation lives on the wrapper so the whole body folds
+       away (a clamp on the children would leave their padding visible).
+       `my-scripts.html` measures the full height into `--cb-full` on every
+       toggle, so both endpoints are concrete lengths — a `max-height: none`
+       endpoint would snap instead. */
+    max-height: var(--cb-full, none);
+    transition: max-height 0.6s ease;
   }
 
   .cb-body pre {
@@ -621,14 +629,6 @@ article.post {
     min-width: 0;
     margin: 0;
     border-radius: 0;
-
-    /* See `.cb-linenos`: both of these animate between the measured full
-       height and the collapsed clamp. Vertical overflow never happens while
-       expanded (the pre grows with its content), so hiding it just keeps a
-       scrollbar from flashing mid-animation — the horizontal one stays. */
-    max-height: var(--cb-full, none);
-    overflow-y: hidden;
-    transition: max-height 0.6s ease;
   }
 
   .cb-linenos {
@@ -649,12 +649,7 @@ article.post {
     user-select: none;
     -webkit-user-select: none;
 
-    /* Collapse/expand animation: `my-scripts.html` measures the full height
-       into `--cb-full` on every toggle, so both endpoints are concrete
-       lengths (a `max-height: none` endpoint would snap instead). */
-    max-height: var(--cb-full, none);
     overflow: hidden;
-    transition: max-height 0.6s ease;
   }
 
   .cb-actions {
@@ -689,11 +684,10 @@ article.post {
     outline: none;
   }
 
-  &.cb-collapsed {
-    .cb-linenos,
-    pre {
-      max-height: 23rem;
-    }
+  &.cb-collapsed .cb-body {
+    /* Collapsed means collapsed: the body folds away completely and only the
+       toolbar (language, 展开, 复制) stays. */
+    max-height: 0;
   }
 
   /* The bottom fade belongs to the collapsed state only: declared here (with

@@ -537,8 +537,8 @@ It has two modes:
       var collapsed = block.classList.contains('cb-collapsed');
       /* The open state has no max-height, and `none` cannot be interpolated
          against the collapsed clamp — so publish the real height as a length
-         first. `scrollHeight` still reports the full content height while the
-         block is clamped. */
+         first. `scrollHeight` on the code/gutter still reports the full
+         content height while the body is folded away. */
       var h = 0;
       var parts = block.querySelectorAll('pre, .cb-linenos');
       for (var i = 0; i < parts.length; i++) {
