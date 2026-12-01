@@ -545,13 +545,19 @@ article.post {
 // body. Inside our blocks, kill the bleed so bar and code share edges, and
 // round only the bottom corners of `pre` — the bar caps the top.
 article.post {
-  .highlight {
+  /* Scope the clip to the wrapper `div.highlight` only: Rouge also puts
+     `highlight` on the `pre` itself, and clipping that would kill the
+     theme's `overflow-x: auto` — long lines get cut off with no scrolling
+     on narrow screens. */
+  div.highlight {
     overflow: hidden;
   }
 
   .highlight pre {
     margin: 0;
     border-radius: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .highlight .cb-body {
