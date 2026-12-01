@@ -455,25 +455,24 @@ html.sidebar-collapsed .sidebar-toggle .icon-arrow-left2 {
    margin-top (1.4em) does not reach it and it lands one step too high — the
    title then jumps down by that margin when the real title takes over.
    Both the real title and the clone read `--post-title-gap` so they stay in
-   sync at every width: the value is 1.4em on desktop (the theme's own look)
-   and a much smaller 0.4em below 64em, where the theme margin just doubled
-   the empty space under the shorter mobile button bar. */
+   sync. The theme's 1.4em margin made sense under its tall desktop navbar,
+   but here the top bar is just the icon row, so a small fixed gap is used at
+   every width and the content padding is pulled flush to the shrunken bar. */
 :root {
-  --post-title-gap: 1.4em;
+  --post-title-gap: 0.4em;
 }
 
-/* Below the drawer breakpoint the mobile button bar is 82px tall; the theme's
-   6rem content padding (96px, sized for the desktop navbar) left a 14px
-   sliver above that, and with the 1.4em title margin a ~59px blank band sat
-   between the bar and the title. Pull the content flush to the bar. */
-@media screen and (max-width: 63.99em) {
-  :root {
-    --post-title-gap: 0.4em;
-  }
+/* The icon bars (`.nav-btn`, top and bottom) pad 1.75rem vertically, making
+   them ~87px tall while only the icon glyph reads — the rest is blank above
+   the title. Trim to 0.75rem (still a 54px+ touch target) and pull the
+   content flush: 3.75rem clears the shrunken top bar with a little air. */
+.content {
+  padding-top: 3.75rem;
+}
 
-  .content {
-    padding-top: 5.125rem;
-  }
+.nav-btn {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
 }
 
 article.post .post-title,
