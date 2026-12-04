@@ -22,8 +22,7 @@ comments: true
 ``` mermaid
 flowchart TD
     A[工具调用] --> B{PreToolUse 钩子}
-    B -->|超过 16KB 的整文件读取| C[拒绝并回一句 改用 ctx_execute]
-    B -->|WebFetch curl wget 构建命令| C
+    B -->|大输出 联网 构建命令| C[拒绝 并提示改用 ctx_execute]
     B -->|小调用| D[原样执行]
     C --> E[agent 改写脚本]
     E --> F[本地沙箱运行]
