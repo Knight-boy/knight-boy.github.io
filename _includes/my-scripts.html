@@ -974,7 +974,7 @@ It has two modes:
      UMD bundle (assets/js/vendor/mermaid.min.js — the previous jsdelivr CDN
      source was unreliable for CN visitors) and swaps those blocks for rendered
      SVG. The bundle is 934 KB over the wire, so it is fetched only when a
-     diagram is about to scroll into view (IntersectionObserver, 600px ahead);
+     diagram is about to scroll into view (IntersectionObserver, 200px ahead);
      until then the fenced source stays readable as a code block. Diagrams
      re-render after every hy-push-state navigation and re-color when the dark
      theme toggles (the toggle IIFE above runs its click handler first, so
@@ -1100,8 +1100,11 @@ It has two modes:
       drain();
     }
 
-    /* Watch diagrams until they are 600px from the viewport, then fetch the
-       bundle. Pages without diagrams never request mermaid at all. */
+    /* Watch diagrams until they are 200px from the viewport, then fetch the
+       bundle. The margin is deliberately small: a diagram just below the fold
+       must not start a 934 KB download while the page is still loading, which
+       is exactly what happened with 600px. Pages without diagrams never
+       request mermaid at all. */
     function observe(blocks) {
       if (!blocks.length) return;
       if (!('IntersectionObserver' in w)) { enqueue(blocks); return; }
@@ -1114,7 +1117,7 @@ It has two modes:
             hit.push(entries[i].target);
           }
           if (hit.length) enqueue(hit);
-        }, { 'rootMargin': '600px 0px' });
+        }, { 'rootMargin': '200px 0px' });
       }
       for (var j = 0; j < blocks.length; j++) io.observe(blocks[j]);
     }
