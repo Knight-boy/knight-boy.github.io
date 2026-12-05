@@ -8,7 +8,12 @@
 
 {% unless page.redirect %}
   <!--[if !IE]>-->
-  <script>loadJSDeferred(document.getElementById('_hrefJS').href);</script>
+  <!-- Loaded immediately, not on window.load: loadJSDeferred waits for every
+       sub-resource, so one stalled image (sidebar-bg.jpg, mermaid.min.js) left
+       the whole theme unregistered — hy-img never upgraded and article covers
+       stayed blank. The bundle is inserted as an async script, so it still
+       does not block rendering. -->
+  <script>loadJS(document.getElementById('_hrefJS').href);</script>
   {% include my-scripts.html %}
   <!--<![endif]-->
 
