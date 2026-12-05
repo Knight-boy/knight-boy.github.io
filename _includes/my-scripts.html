@@ -972,14 +972,19 @@ It has two modes:
      ```mermaid fences come through Rouge as a plain-text code block wrapped
      in `.language-mermaid`; this IIFE lazily loads the self-hosted mermaid
      UMD bundle (assets/js/vendor/mermaid.min.js — the previous jsdelivr CDN
-     source was unreliable for CN visitors) on first use and swaps those
-     blocks for rendered SVG. Diagrams re-render after
-     every hy-push-state navigation and re-color when the dark theme toggles
-     (the toggle IIFE above runs its click handler first, so `body.dark-mode`
-     is up to date here). */
+     source was unreliable for CN visitors) and swaps those blocks for rendered
+     SVG. The bundle is 934 KB over the wire, so it is fetched only when a
+     diagram is about to scroll into view (IntersectionObserver, 600px ahead);
+     until then the fenced source stays readable as a code block. Diagrams
+     re-render after every hy-push-state navigation and re-color when the dark
+     theme toggles (the toggle IIFE above runs its click handler first, so
+     `body.dark-mode` is up to date here). */
   !function (w, d) {
     var ready = null; /* promise resolving to the mermaid module */
-    var MJS = '/assets/js/vendor/mermaid.min.js'; /* UMD build, ~2.4 MB, fetched only on pages that use mermaid */
+    var queue = []; /* blocks that came into view and still need rendering */
+    var draining = false; /* a render loop is already running */
+    var io = null; /* IntersectionObserver watching for diagrams near the viewport */
+    var MJS = '/assets/js/vendor/mermaid.min.js'; /* UMD build, 934 KB over the wire */
 
     function isDark() {
       return d.body.classList.contains('dark-mode');
@@ -1058,20 +1063,64 @@ It has two modes:
       });
     }
 
-    function decorate() {
-      var found = findBlocks();
-      if (!found.length) return;
-      /* mermaid's renderer keeps GLOBAL state — concurrent run() calls for
-         multiple diagrams corrupt each other's geometry (nodes stacking on
-         the same origin). Always render strictly one diagram at a time. */
+    /* Render everything that has scrolled near the viewport. mermaid's
+       renderer keeps GLOBAL state — concurrent run() calls for multiple
+       diagrams corrupt each other's geometry (nodes stacking on the same
+       origin), so the queue is drained strictly one diagram at a time. */
+    function drain() {
+      if (draining || !queue.length) return;
+      draining = true;
+      var pending = queue.splice(0);
       getMermaid().then(function (mm) {
-        var seq = Promise.resolve();
-        for (var i = 0; i < found.length; i++) {
+        var chain = Promise.resolve();
+        for (var i = 0; i < pending.length; i++) {
           (function (block) {
-            seq = seq.then(function () { return renderOne(mm, block); });
-          })(found[i]);
+            chain = chain.then(function () {
+              /* The block may have been replaced by a push-state navigation
+                 while the bundle was downloading. */
+              if (!block.isConnected) return;
+              return renderOne(mm, block);
+            });
+          })(pending[i]);
         }
-      }, function () { /* module failed to load: plain code blocks stay */ });
+        return chain;
+      }).then(function () {
+        draining = false;
+        if (queue.length) drain();
+      }, function () {
+        /* module failed to load: plain code blocks stay */
+        draining = false;
+      });
+    }
+
+    function enqueue(blocks) {
+      for (var i = 0; i < blocks.length; i++) {
+        if (queue.indexOf(blocks[i]) < 0) queue.push(blocks[i]);
+      }
+      drain();
+    }
+
+    /* Watch diagrams until they are 600px from the viewport, then fetch the
+       bundle. Pages without diagrams never request mermaid at all. */
+    function observe(blocks) {
+      if (!blocks.length) return;
+      if (!('IntersectionObserver' in w)) { enqueue(blocks); return; }
+      if (!io) {
+        io = new w.IntersectionObserver(function (entries) {
+          var hit = [];
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            io.unobserve(entries[i].target);
+            hit.push(entries[i].target);
+          }
+          if (hit.length) enqueue(hit);
+        }, { 'rootMargin': '600px 0px' });
+      }
+      for (var j = 0; j < blocks.length; j++) io.observe(blocks[j]);
+    }
+
+    function decorate() {
+      observe(findBlocks());
     }
 
     /* Re-color already-rendered diagrams when the theme switches. */
