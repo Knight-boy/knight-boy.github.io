@@ -1020,6 +1020,24 @@ article.post {
     justify-content: center;
   }
 
+  /* Hover-zoom stack: `.lightbox-stage` is the hover target and keeps the
+     fitted size for the whole session (transforms do not change its layout
+     box), `.lightbox-pan` carries the pan offset, `.lightbox-view` the scale.
+     Splitting them lets the pan run at 90ms while the zoom takes 500ms. */
+  .lightbox-stage {
+    position: relative;
+
+    flex: none;
+    max-width: 92vw;
+
+    cursor: zoom-in;
+  }
+
+  .lightbox-pan {
+    transition: transform 0.09s linear;
+    will-change: transform;
+  }
+
   .lightbox-view {
     display: block;
 
@@ -1028,8 +1046,30 @@ article.post {
     width: auto;
     height: auto;
 
-    cursor: zoom-out; // clicking the image itself closes the viewer
+    /* The hit target must stay the fitted box even while the picture is
+       scaled past it, otherwise the enlarged image would swallow every
+       pointer event and the viewer could never zoom back out. */
+    pointer-events: none;
+
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+
+    transform-origin: center center;
+    backface-visibility: hidden;
+
+    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+  }
+
+  // set by the script while the pointer sits on the stage; --lb-zoom is the
+  // measured natural-width ratio, so the scale lands exactly on 1:1 pixels
+  &.zoomed {
+    .lightbox-stage {
+      cursor: zoom-out;
+    }
+
+    .lightbox-view {
+      transform: scale(var(--lb-zoom, 1));
+    }
   }
 
   .lightbox-cap {
@@ -1077,6 +1117,13 @@ article.post {
   &.single {
     .lightbox-btn {
       display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox-view,
+    .lightbox-pan {
+      transition: none;
     }
   }
 }

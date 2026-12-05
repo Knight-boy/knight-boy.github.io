@@ -1115,12 +1115,23 @@ It has two modes:
      The candidate list is refreshed after every hy-push-state navigation;
      arrows / keyboard navigation appear when the article has more than one
      previewable image. Clicking the backdrop, the image itself or Esc
-     closes it. Avatar-sized images are excluded. */
+     closes it. Avatar-sized images are excluded.
+
+     Hover zoom: the viewer shows the image fitted to the viewport; hovering
+     it stretches the picture up to its natural pixel size over 500ms. The
+     zoom factor is measured once per image (naturalWidth / fitted width), so
+     the transition always lands exactly on 1:1. While zoomed, moving the
+     pointer pans the picture; the offset keeps the pixel under the cursor in
+     place and is clamped so an edge of the image never crosses the viewport
+     edge. Two nested transforms are used on purpose: the image carries the
+     slow scale transition, the wrapper carries the snappy pan one. */
   !function (w, d) {
-    var overlay = null, view = null, cap = null, prevBtn = null, nextBtn = null;
+    var overlay = null, stage = null, pan = null, view = null, cap = null, prevBtn = null, nextBtn = null;
     var list = [];
     var cur = 0;
     var open = false;
+    var zoom = 1;      /* fitted width -> natural width, 1 when not zoomable */
+    var panX = 0, panY = 0;
 
     function candidates() {
       var out = [];
@@ -1137,6 +1148,10 @@ It has two modes:
     function build() {
       overlay = d.createElement('div');
       overlay.className = 'lightbox-overlay';
+      stage = d.createElement('div');
+      stage.className = 'lightbox-stage';
+      pan = d.createElement('div');
+      pan.className = 'lightbox-pan';
       view = d.createElement('img');
       view.className = 'lightbox-view';
       view.alt = '';
@@ -1152,14 +1167,22 @@ It has two modes:
       nextBtn.href = 'javascript:;';
       nextBtn.textContent = '\u203A';
       nextBtn.setAttribute('aria-label', '\u4E0B\u4E00\u5F20');
-      overlay.appendChild(view);
+      pan.appendChild(view);
+      stage.appendChild(pan);
+      overlay.appendChild(stage);
       overlay.appendChild(cap);
       overlay.appendChild(prevBtn);
       overlay.appendChild(nextBtn);
       d.body.appendChild(overlay);
 
+      view.addEventListener('load', measure);
+      w.addEventListener('resize', function () { if (open) measure(); });
+      stage.addEventListener('mouseenter', zoomIn);
+      stage.addEventListener('mousemove', zoomPan);
+      stage.addEventListener('mouseleave', zoomOut);
+
       overlay.addEventListener('click', function (e) {
-        if (e.target === view || e.target === overlay) close();
+        if (e.target === stage || e.target === pan || e.target === view || e.target === overlay) close();
       });
       prevBtn.addEventListener('click', function (e) { e.preventDefault(); go(-1); });
       nextBtn.addEventListener('click', function (e) { e.preventDefault(); go(1); });
@@ -1171,10 +1194,60 @@ It has two modes:
       });
     }
 
+    /* Zoom factor of the image currently in the viewer. The fitted width is
+       read from the layout box (transforms do not change offsetWidth), so the
+       value survives a zoom-in/zoom-out cycle without drifting. */
+    function measure() {
+      resetZoom();
+      zoom = 1;
+      if (!view.complete || !view.naturalWidth || !view.offsetWidth) return;
+      var s = view.naturalWidth / view.offsetWidth;
+      if (s > 1.02) {
+        zoom = s;
+        stage.style.setProperty('--lb-zoom', s.toFixed(4));
+      } else {
+        stage.style.removeProperty('--lb-zoom');
+      }
+    }
+
+    function resetZoom() {
+      panX = 0;
+      panY = 0;
+      pan.style.transform = '';
+      overlay.classList.remove('zoomed');
+    }
+
+    function zoomIn() {
+      if (zoom > 1) overlay.classList.add('zoomed');
+    }
+
+    function zoomOut() {
+      resetZoom();
+    }
+
+    /* Keep the pixel under the cursor under the cursor: an offset u from the
+       centre lands at u * zoom, so the wrapper moves by -(u * (zoom - 1)).
+       Clamped to (scaled size - viewport) / 2 so the picture edge stops at
+       the viewport edge instead of leaving a gap. */
+    function zoomPan(e) {
+      if (zoom <= 1 || !overlay.classList.contains('zoomed')) return;
+      var r = stage.getBoundingClientRect();
+      var sw = r.width * zoom;
+      var sh = r.height * zoom;
+      var limX = Math.max(0, (sw - w.innerWidth) / 2);
+      var limY = Math.max(0, (sh - w.innerHeight) / 2);
+      var tx = -(e.clientX - (r.left + r.width / 2)) * (zoom - 1);
+      var ty = -(e.clientY - (r.top + r.height / 2)) * (zoom - 1);
+      panX = Math.max(-limX, Math.min(limX, tx));
+      panY = Math.max(-limY, Math.min(limY, ty));
+      pan.style.transform = 'translate3d(' + panX.toFixed(1) + 'px,' + panY.toFixed(1) + 'px,0)';
+    }
+
     function show(i) {
       var src = (list[i].currentSrc || list[i].getAttribute('src') || '');
       if (!src) return;
       cur = i;
+      resetZoom();
       view.src = src;
       view.alt = list[i].alt || '';
       cap.textContent = list.length > 1 ? (i + 1) + ' / ' + list.length : '';
@@ -1192,6 +1265,7 @@ It has two modes:
 
     function close() {
       if (!open) return;
+      resetZoom();
       overlay.classList.remove('open');
       open = false;
       d.body.style.overflow = '';
