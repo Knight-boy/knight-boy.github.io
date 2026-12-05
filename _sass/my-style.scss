@@ -995,6 +995,20 @@ article.post {
   }
 }
 
+/* Rouge emits ```mermaid fences as a bare <pre> (no `.highlight` wrapper), so
+   the theme's `body.dark-mode .highlight { background: #20242a }` rule never
+   reaches the panel — it fell back to the translucent --gray-bg, which on the
+   dark page reads as a lighter grey slab. `findBlocks()` tags the host with
+   `.mermaid-host` while the bundle loads; `renderOne()` then replaces the class
+   with `.mermaid-wrap`. Paint both like a dark code block so the figure follows
+   the theme in every state. */
+html.dark-mode-early body pre.mermaid-host,
+body.dark-mode pre.mermaid-host,
+html.dark-mode-early body .mermaid-wrap,
+body.dark-mode .mermaid-wrap {
+  background-color: #20242a;
+}
+
 /* === Image lightbox =======================================================
    The viewer overlay is built by the lightbox IIFE in my-scripts.html:
    `.lightbox-view` (the enlarged image), `.lightbox-cap` (1 / n counter) and

@@ -1032,6 +1032,16 @@ It has two modes:
         var el = outer[i];
         if (el.getAttribute('data-mermaid') === '1') continue;
         el.setAttribute('data-mermaid', '1');
+        /* Rouge emits a bare <pre> for ```mermaid fences (no `.highlight`
+           wrapper), so the theme's dark-mode code-block background never
+           reaches it. Tag the host now — renderOne hoists a <code> inside a
+           <pre> up to the <pre> — so my-style.scss can paint the placeholder
+           like a code block before the bundle arrives. */
+        var host = el;
+        if (el.tagName === 'CODE' && el.parentElement && el.parentElement.tagName === 'PRE') {
+          host = el.parentElement;
+        }
+        host.classList.add('mermaid-host');
         out.push(el);
       }
       return out;
