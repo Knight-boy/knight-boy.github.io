@@ -5,6 +5,36 @@
 
 <article id="post{{ post.id | replace:'/','-' }}" class="page post mb6" role="article">
   <header>
+    {% if include.no_excerpt %}
+      {% comment %}
+        Route breadcrumb above the title: 主页 / AI / <post slug>. Every
+        parent level links to its route; the last segment is this page and
+        stays plain text. Display names come from the featured_categories
+        collection when the segment matches a slug. Article pages only —
+        blog-grid cards pass no_excerpt=false and keep their clean header.
+      {% endcomment %}
+      {% assign crumb_parts = post.url | split:'/' %}
+      {% assign crumb_last = crumb_parts.size | minus:1 %}
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a class="breadcrumb-link" href="{{ '/' | relative_url }}">主页</a>
+        {% assign crumb_href = '' %}
+        {% for part in crumb_parts %}
+          {% if part == '' %}{% continue %}{% endif %}
+          {% assign crumb_href = crumb_href | append:'/' | append:part %}
+          {% if forloop.index == crumb_last %}
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span class="breadcrumb-current">{{ part }}</span>
+          {% else %}
+            {% assign crumb_label = part %}
+            {% for cat in site.featured_categories %}
+              {% if cat.slug == part %}{% assign crumb_label = cat.title %}{% endif %}
+            {% endfor %}
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <a class="breadcrumb-link" href="{{ crumb_href | relative_url }}">{{ crumb_label }}</a>
+          {% endif %}
+        {% endfor %}
+      </nav>
+    {% endif %}
     <h1 class="post-title">
       {% unless no_link_title %}<a href="{{ post.url | relative_url }}" class="flip-title">{% endunless %}
         {{ post.title }}

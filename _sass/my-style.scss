@@ -475,6 +475,37 @@ html.sidebar-collapsed .sidebar-toggle .icon-arrow-left2 {
   padding-bottom: 0.75rem;
 }
 
+/* Route breadcrumb above the post title (article pages only, markup in
+   components/post.html): 主页 / AI / <post slug>, parent levels clickable.
+   Muted small text; links darken on hover. `overflow-wrap: anywhere` lets
+   long slugs wrap instead of overflowing the column. Uses theme variables,
+   so dark mode follows without extra rules. */
+.breadcrumb {
+  margin: 0 0 0.6rem;
+
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+
+  overflow-wrap: anywhere;
+
+  .breadcrumb-link {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+      color: var(--body-color);
+      outline: none;
+    }
+  }
+
+  .breadcrumb-sep {
+    padding: 0 0.35em;
+    opacity: 0.55;
+  }
+}
+
 article.post .post-title,
 .animation-main .page-title {
   margin-top: var(--post-title-gap);
