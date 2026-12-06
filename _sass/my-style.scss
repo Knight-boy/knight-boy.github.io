@@ -1604,6 +1604,29 @@ html.dark-mode-early .post-date {
   }
 }
 
+/* The navbar's inner `.content` mirrors the main column, so the icon row is
+   flush with the left edge of whatever the page renders. On the grid pages
+   `#_main` widens to 64rem (and, past the dynamic breakpoint, shifts right of
+   the drawer) while the navbar kept the narrower reading width: with the
+   sidebar collapsed both columns get `margin: auto`, so the icons drifted
+   towards the middle of the screen instead of sitting above the cards.
+   `:has()` lets the navbar follow `#_main`, which also keeps it right after a
+   push-state navigation swaps the layout without re-rendering the navbar. */
+@media screen and (min-width: 48em) {
+  body:has(#_main.layout-blog) #_navbar > .content,
+  body:has(#_main.layout-portfolio) #_navbar > .content {
+    max-width: 64rem;
+  }
+}
+
+@media screen and (min-width: $break-point-dynamic) {
+  body:has(#_main.layout-blog) #_navbar > .content,
+  body:has(#_main.layout-portfolio) #_navbar > .content {
+    margin-left: calc(75% - 46rem);
+    margin-right: auto;
+  }
+}
+
 /* Dark theme: the light shadow is invisible on dark cards, so drop it and
    lean on the border highlight instead. */
 body.dark-mode .content.layout-blog > .post:hover,
