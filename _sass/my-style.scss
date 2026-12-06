@@ -1598,6 +1598,17 @@ html.dark-mode-early .post-date {
   }
 }
 
+/* Project cards carry no links at all (see `_layouts/portfolio.html`), so the
+   hover lift that marks blog cards as clickable would be a lie: keep the
+   border and the shadow still. Same specificity as the shared rule above, so
+   this one only has to come later. */
+@media screen and (min-width: 48em) {
+  .content.layout-portfolio > .post:hover {
+    border-color: var(--border-color, rgba(127, 127, 127, 0.25));
+    box-shadow: none;
+  }
+}
+
 /* Card footer at every width (the rules above only kick in at 48em, which
    left the narrow-screen fallback with the theme's roomy read-more). In the
    single-column fallback `margin-top: auto` collapses to 0 — also fine:

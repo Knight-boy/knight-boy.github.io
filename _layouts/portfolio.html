@@ -2,8 +2,10 @@
 # 项目页：渲染 `_data/projects.yml` 里的项目卡片。
 # 卡片样式完全复用首页网格（main 的 class 由 page.layout 生成，
 # 网格选择器同时覆盖 .layout-blog 与 .layout-portfolio）。
-# 结构与 blog 布局一致：header 与卡片都是 main 的直接子元素，
+# 结构：header 与卡片都是 main 的直接子元素，
 # header 在网格里靠 `> header { grid-column: 1/-1 }` 占满整行。
+# 卡片是纯展示的：标题是普通文字，底部也没有“查看源码/了解项目”那一行，
+# 整张卡没有任何链接（`repo` / `link` 字段因此暂不渲染）。
 layout: base
 ---
 
@@ -13,16 +15,9 @@ layout: base
 </header>
 
 {% for p in site.data.projects %}
-  {% assign link = p.repo | default: p.link %}
   <article class="page post">
     <header>
-      {% if link %}
-        <h3 class="post-title">
-          <a class="heading flip-title" href="{{ link | relative_url }}">{{ p.name }}</a>
-        </h3>
-      {% else %}
-        <h3 class="post-title">{{ p.name }}</h3>
-      {% endif %}
+      <h3 class="post-title">{{ p.name }}</h3>
 
       {% if p.stack %}
         <p class="post-date">{{ p.stack | join: ' · ' }}</p>
@@ -35,15 +30,5 @@ layout: base
 
       {% include components/message.html text=p.description %}
     </header>
-
-    {% if link %}
-      <footer>
-        <p class="read-more">
-          <a class="heading flip-title" href="{{ link | relative_url }}">
-            {% if p.repo %}查看源码{% else %}了解项目{% endif %}
-          </a>
-        </p>
-      </footer>
-    {% endif %}
   </article>
 {% endfor %}

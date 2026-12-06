@@ -3,9 +3,9 @@
 # 字段：
 #   name        必填  项目名
 #   description 必填  一句话介绍（卡片上最多显示两行）
+#   link        可选  在线地址（演示站、文章等）；当前卡片不渲染链接，仅留作记录
 #   image       可选  截图路径（/assets/img/blog/...）；省略时用站点默认封面 og-default.jpg
-#   link        可选  在线地址（演示站、文章等）
-#   repo        可选  仓库地址；有 repo 时底部链接显示“查看源码”
+#   repo        可选  仓库地址；同上，仅留作记录
 #   stack       可选  技术栈，数组，显示在日期行的位置
 #
 - name: 本站 · Knight's Blog
