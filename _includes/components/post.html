@@ -30,14 +30,14 @@
           {% if crumb_href_slash == post.url %}{% assign crumb_is_current = true %}{% endif %}
           {% if crumb_is_current %}
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <span class="breadcrumb-current">{{ crumb_dec }}</span>
+            <span class="breadcrumb-current" aria-current="page">{{ crumb_dec | xml_escape }}</span>
           {% else %}
             {% assign crumb_label = crumb_dec %}
             {% for cat in site.featured_categories %}
               {% if cat.slug == crumb_dec %}{% assign crumb_label = cat.title %}{% endif %}
             {% endfor %}
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <a class="breadcrumb-link" href="{{ crumb_href | relative_url }}">{{ crumb_label }}</a>
+            <a class="breadcrumb-link" href="{{ crumb_href | append:'/' | relative_url }}">{{ crumb_label | xml_escape }}</a>
           {% endif %}
         {% endfor %}
       </nav>
