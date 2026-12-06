@@ -23,7 +23,7 @@
         {% for part in crumb_parts %}
           {% if part == '' %}{% continue %}{% endif %}
           {% assign crumb_href = crumb_href | append:'/' | append:part %}
-          {% assign crumb_dec = part | url_decode %}
+          {% assign crumb_dec = part | replace:'+','%2B' | url_decode %}
           {% assign crumb_is_current = false %}
           {% if crumb_href == post.url %}{% assign crumb_is_current = true %}{% endif %}
           {% assign crumb_href_slash = crumb_href | append:'/' %}
