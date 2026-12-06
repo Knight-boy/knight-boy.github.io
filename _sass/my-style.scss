@@ -1565,12 +1565,24 @@ html.dark-mode-early .post-date {
          truncated server-side (post.html) with an explicit ellipsis, so this
          two-line clamp is only a safety net for extreme viewports. The raw
          excerpt is hidden on cards — it duplicates the description and can
-         contain images/code that break the card rhythm. */
+         contain images/code that break the card rhythm.
+
+         The bottom padding is expressed as a transparent border on purpose.
+         Chromium (Edge 158) maps the clamp box to `flow-root` and keeps the
+         clamped-off line laid out, so it showed up half-cut inside the
+         element's own `padding-bottom`: `overflow: hidden` clips at the
+         padding edge, not the content edge. Moving the padding into a border
+         keeps the card geometry and the grey band byte-identical (the message
+         background paints under the border) while putting the clip edge right
+         below the second line. */
       .message {
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+
+        padding-bottom: 0;
+        border-bottom: 1rem solid transparent;
       }
 
       .post-excerpt {
