@@ -8,26 +8,33 @@
     {% if include.no_excerpt %}
       {% comment %}
         Route breadcrumb above the title: 主页 / AI / <post slug>. Every
-        parent level links to its route; the last segment is this page and
-        stays plain text. Display names come from the featured_categories
-        collection when the segment matches a slug. Article pages only —
-        blog-grid cards pass no_excerpt=false and keep their clean header.
+        parent level links to its route; the segment matching post.url is
+        this page and stays plain text. post.url is percent-encoded and, on
+        the article page itself, arrives without the trailing slash — so the
+        current segment is detected by comparing the accumulated href to
+        post.url in both forms, and display/category matching use the
+        decoded segment (featured_categories carries the Chinese titles).
+        Article pages only — blog-grid cards pass no_excerpt=false.
       {% endcomment %}
       {% assign crumb_parts = post.url | split:'/' %}
-      {% assign crumb_last = crumb_parts.size | minus:1 %}
       <nav class="breadcrumb" aria-label="面包屑">
         <a class="breadcrumb-link" href="{{ '/' | relative_url }}">主页</a>
         {% assign crumb_href = '' %}
         {% for part in crumb_parts %}
           {% if part == '' %}{% continue %}{% endif %}
           {% assign crumb_href = crumb_href | append:'/' | append:part %}
-          {% if forloop.index == crumb_last %}
+          {% assign crumb_dec = part | url_decode %}
+          {% assign crumb_is_current = false %}
+          {% if crumb_href == post.url %}{% assign crumb_is_current = true %}{% endif %}
+          {% assign crumb_href_slash = crumb_href | append:'/' %}
+          {% if crumb_href_slash == post.url %}{% assign crumb_is_current = true %}{% endif %}
+          {% if crumb_is_current %}
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <span class="breadcrumb-current">{{ part }}</span>
+            <span class="breadcrumb-current">{{ crumb_dec }}</span>
           {% else %}
-            {% assign crumb_label = part %}
+            {% assign crumb_label = crumb_dec %}
             {% for cat in site.featured_categories %}
-              {% if cat.slug == part %}{% assign crumb_label = cat.title %}{% endif %}
+              {% if cat.slug == crumb_dec %}{% assign crumb_label = cat.title %}{% endif %}
             {% endfor %}
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
             <a class="breadcrumb-link" href="{{ crumb_href | relative_url }}">{{ crumb_label }}</a>
