@@ -1501,6 +1501,14 @@ html.dark-mode-early .post-date {
     grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
     gap: 1.5rem;
 
+    /* `#_main` carries a one-viewport `min-height`, and the default
+       `align-content: normal` stretches the auto rows to fill it. That only
+       shows when the cards are shorter than the viewport — e.g. the single
+       project card, which grew a 67px empty area under its summary once the
+       footer link was removed. Keep the rows at their content height;
+       `align-items` still equalises cards within a row. */
+    align-content: start;
+
     /* A slightly wider canvas than the 48rem reading column, so two or three
        cards fit side by side on desktop without shrinking the previews. */
     max-width: 64rem;
