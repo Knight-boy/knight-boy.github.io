@@ -29,8 +29,23 @@
           {% assign crumb_href_slash = crumb_href | append:'/' %}
           {% if crumb_href_slash == post.url %}{% assign crumb_is_current = true %}{% endif %}
           {% if crumb_is_current %}
+            {% comment %}
+              The last segment is the post slug (`YYYY-MM-DD-title`); the date
+              prefix is noise at the end of the trail, so drop it for display
+              only — the crumb is plain text, no href to keep in sync. Only a
+              real `YYYY-MM-DD-` prefix is stripped, so a slug without one
+              survives untouched.
+            {% endcomment %}
+            {% assign crumb_now = crumb_dec %}
+            {% assign crumb_len = crumb_now | size %}
+            {% assign crumb_c4 = crumb_now | slice: 4, 1 %}
+            {% assign crumb_c7 = crumb_now | slice: 7, 1 %}
+            {% assign crumb_c10 = crumb_now | slice: 10, 1 %}
+            {% if crumb_len > 11 and crumb_c4 == '-' and crumb_c7 == '-' and crumb_c10 == '-' %}
+              {% assign crumb_now = crumb_now | slice: 11, crumb_len %}
+            {% endif %}
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <span class="breadcrumb-current" aria-current="page">{{ crumb_dec | xml_escape }}</span>
+            <span class="breadcrumb-current" aria-current="page">{{ crumb_now | xml_escape }}</span>
           {% else %}
             {% assign crumb_label = crumb_dec %}
             {% for cat in site.featured_categories %}
