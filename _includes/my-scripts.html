@@ -1503,6 +1503,105 @@ It has two modes:
     d.addEventListener('click', onClick);
   }(window, document);
 
+  /* === Math formulas (KaTeX) ==============================================
+     The kramdown that builds this site on GitHub Pages has no `katex` math
+     engine (`kramdown-math-katex` is not an allowed Pages dependency), so
+     `$$...$$` ends up in the HTML as the MathJax engine's plain-text
+     delimiters `\(...\)` / `\[...\]`. The theme's own KaTeX loader only
+     looks for `script[type^="math/tex"]`, which that engine never emits, so
+     nothing typeset those formulas.
+
+     This IIFE typesets the delimiters in the browser with the self-hosted
+     KaTeX bundle, fetched only on pages that actually contain math. KaTeX
+     inherits the text colour, so both palettes need no extra CSS; display
+     math keeps the theme's code-block-style panel (`article
+     .katex-display` @extends `.pre-base`). */
+  !function (w, d) {
+    var KJS = '/assets/bower_components/katex/dist/katex.min.js';
+    var KCSS = '/assets/bower_components/katex/dist/katex.min.css';
+    var ready = null; /* promise resolving once renderMathInElement exists */
+
+    function content() { return d.getElementById('_main') || d.body; }
+
+    /* Cheap gate: no delimiters, no download. Typesetting consumes them, so
+       re-runs after a navigation are no-ops on an already-rendered page. */
+    function hasMath() {
+      var t = content().textContent || '';
+      return t.indexOf('\\(') >= 0 || t.indexOf('\\[') >= 0;
+    }
+
+    function loadStyle(href) {
+      if (d.querySelector('link[data-math-css]')) return;
+      var l = d.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href;
+      l.setAttribute('data-math-css', '1');
+      d.head.appendChild(l);
+    }
+
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var s = d.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error('failed to load ' + src)); };
+        d.head.appendChild(s);
+      });
+    }
+
+    function getRenderer() {
+      if (ready) return ready;
+      /* Reuse the URLs the head already advertises so a changed baseurl or
+         asset path keeps working; auto-render sits next to katex.min.js. */
+      var jsEl = d.getElementById('_hrefKatexJS');
+      var cssEl = d.getElementById('_hrefKatexCSS');
+      var js = jsEl ? jsEl.href : KJS;
+      var css = cssEl ? cssEl.href : KCSS;
+      var auto = js.replace(/katex\.min\.js$/, 'contrib/auto-render.min.js');
+      ready = new Promise(function (resolve, reject) {
+        loadStyle(css);
+        var step = w.katex ? Promise.resolve() : loadScript(js);
+        step.then(function () {
+          return w.renderMathInElement ? null : loadScript(auto);
+        }).then(function () { resolve(w.renderMathInElement); }, reject);
+      });
+      return ready;
+    }
+
+    function typeset(node) {
+      if (!w.renderMathInElement) return;
+      try {
+        w.renderMathInElement(node, {
+          delimiters: [
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false }
+          ],
+          /* a typo in one formula must not take the rest of the page down */
+          throwOnError: false,
+          /* code samples stay verbatim; ignoredTags replaces the default list */
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option']
+        });
+      } catch (e) { /* leave the source text in place */ }
+    }
+
+    function decorate() {
+      if (!hasMath()) return;
+      var node = content();
+      getRenderer().then(function () {
+        if (node.isConnected === false) return; /* replaced by a navigation */
+        typeset(node);
+      }, function () { /* bundle failed: the raw TeX stays readable */ });
+    }
+
+    var pushStateEl = d.getElementsByTagName('hy-push-state')[0];
+    decorate();
+    if (pushStateEl) {
+      pushStateEl.addEventListener('hy-push-state-load', decorate);
+      pushStateEl.addEventListener('hy-push-state-after', decorate);
+    }
+  }(window, document);
+
 </script>
 {% comment %}
 <!-- Example for the CloudFlare mail protection script.
