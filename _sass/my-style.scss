@@ -267,6 +267,12 @@ html.dark-mode-early body {
 // `_includes/my-scripts.html`). Theme CSS variables keep it correct in both
 // the light and the dark palettes.
 // ============================================================================
+
+// Accent blue of the site (Hydejack prints it as a one-off hex in the per-page
+// `#_pageStyle` block, generated from `accent_color` in _config.yml, so there is
+// no Sass/CSS variable to reuse). Keep the two in sync if the accent changes.
+$btt-accent: #4fb1ba;
+
 a.back-to-top {
   position: fixed;
   right: 1.25rem;
@@ -338,7 +344,7 @@ a.back-to-top .btt-ring-track {
 }
 
 a.back-to-top .btt-ring-bar {
-  stroke: var(--body-color);
+  stroke: $btt-accent;
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
