@@ -243,13 +243,13 @@ req.on("end", () => {
 
 ​	**example 1:**
 
-​	如果想要在你的<https://www.knightboy.cn/a.html>页面里使用`<iframe>`调用另一个https://knightboy.cn/b.html页面。这时候你想在a页面里面获取b页面里的DOM，然后进行操作。然后你会发现你不能获得b的**DOM**。`document.getElementById("myIFrame").contentWindow.document`或`window.parent.document.body`因为两个窗口不同源而报错。
+​	如果想要在你的`https://www.knightboy.cn/a.html`页面里使用`<iframe>`调用另一个https://knightboy.cn/b.html页面。这时候你想在a页面里面获取b页面里的DOM，然后进行操作。然后你会发现你不能获得b的**DOM**。`document.getElementById("myIFrame").contentWindow.document`或`window.parent.document.body`因为两个窗口不同源而报错。
 
 ​	这时候你只需要在a页面里和b页面里把`document.domian`设置成相同的值就可以在两个页面里操作**Dom**了。
 
 ​	**example 2:**
 
-​	如果你在<https://www.knightboy.cn/a.html>页面里写入了`document.cookie = "key=hello world"`；你在<http://knightboy.cn/b.html>页面是拿不到这个`cookie`的。
+​	如果你在`https://www.knightboy.cn/a.html`页面里写入了`document.cookie = "key=hello world"`；你在`http://knightboy.cn/b.html`页面是拿不到这个`cookie`的。
 
 ​	原因在于，**Cookie**是服务器写入浏览器的一小段信息，只有同源的网页才能共享。但是，两个网页一级域名相同，二级域名不同，浏览器允许通过设置`document.domain`来共享**Cookie**。另外，服务器也可以在设置**Cookie**的时候，指定**Cookie**的所属域名为一级域名。这样的话，二级域名和三级域名不用做任何设置便可以读取这个**Cookie**。
 
@@ -264,11 +264,11 @@ req.on("end", () => {
 
 ​	**example 1:**
 
-　　现在在一个浏览器的一个标签页里打开<https://www.knightboy.cn/a.html>页面，你通过`location.href =` <http://baidu.com/b.html>，在同一个浏览器标签页里打开了不同域名下的页面。这时候这两个页面你可以使用`window.name`来传递参数。因为`window.name`指的是浏览器窗口的名字，只要浏览器窗口相同，那么无论在哪个页面里访问都是一样的。
+　　现在在一个浏览器的一个标签页里打开`https://www.knightboy.cn/a.html`页面，你通过`location.href =` `http://baidu.com/b.html`，在同一个浏览器标签页里打开了不同域名下的页面。这时候这两个页面你可以使用`window.name`来传递参数。因为`window.name`指的是浏览器窗口的名字，只要浏览器窗口相同，那么无论在哪个页面里访问都是一样的。
 
 ​	**example 2:**
 
-　　你的<http://www.knightboy.cn/a.html>页面里使用`<iframe>`调用另一个<http://baidu.com/b.html>页面。这时候你想在a页面里获取b页面里的DOM，然后进行操作。结果会发现不能获得b中的DOM。同样会因为不同源而报错，和上面提到的不同之处就是两个页面的一级域名也不相同。这时候`document.domain`就解决不了了。
+　　你的`http://www.knightboy.cn/a.html`页面里使用`<iframe>`调用另一个`http://baidu.com/b.html`页面。这时候你想在a页面里获取b页面里的DOM，然后进行操作。结果会发现不能获得b中的DOM。同样会因为不同源而报错，和上面提到的不同之处就是两个页面的一级域名也不相同。这时候`document.domain`就解决不了了。
 
 ​	浏览器窗口有`window.name`属性。这个属性的最大特点就是，无论是否同源，只要在同一个窗口里，前一个网页设置了这个属性，后一个网页可以读取它。比如当在b页面里设定`window.name="hello"`，你再返回到a页面，在a页面访问`window.name`，可以得到hello。这种方法的优点是，`window.name`容量很大，可以放置非常长的字符串；缺点是必须监听子窗口`window.name`属性的变化，影响网页性能。
 
@@ -326,7 +326,7 @@ req.on("end", () => {
 
 　　另外就是，消息的接收方必须有监听事件，否则发送消息时就会报错。
 
-　　**window.addEventListener("message", onmessage);** `onmessage`接收到的`message`事件包含三个属性：
+　　**`window.addEventListener("message", onmessage);`** `onmessage`接收到的`message`事件包含三个属性：
 
 　　**data**: 从其他`window`中传递过来的数据。
 
