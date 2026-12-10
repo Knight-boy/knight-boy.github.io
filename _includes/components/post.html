@@ -72,13 +72,30 @@
       {% assign tag_separator      = site.data.strings.tag_separator      | default:", "  %}
       {% include components/tag-list.html tags=post.categories meta=site.featured_categories start_with=category_start separator=category_separator %}
       {% include components/tag-list.html tags=post.tags meta=site.featured_tags start_with=tag_start separator=tag_separator %}
-      <em class="post-meta-item-text">浏览量</em>
-      <span class="waline-pageview-count" data-path="{{ post.url | relative_url }}"></span>
+      {% comment %}
+        View counts are an article-page feature: blog cards (home/list) never
+        load the Waline client, so the label used to render there with an
+        empty number forever. `.post-views` also stays hidden until the
+        counter script has filled the span (my-style.scss) — on article pages
+        the number arrives ~8s after load.
+      {% endcomment %}
+      {% if no_excerpt %}
+      <span class="post-views">
+        <em class="post-meta-item-text">浏览量</em>
+        <span class="waline-pageview-count" data-path="{{ post.url | relative_url }}"></span>
+      </span>
+      {% endif %}
       {% if no_link_title %}{% if post.modified %}
       {% assign modified_tip = post.modified | date:'%Y年%-m月%-d日' %}
       <time class="post-modified" datetime="{{ post.modified | date_to_xmlschema }}" title="上次更新 {{ modified_tip }}" data-tip="上次更新 {{ modified_tip }}">
         <svg class="modified-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5v5.3l3.4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>最近修改</span>
+        {% comment %}
+          Touch devices have no hover, so the tooltip-only timestamp is
+          invisible there. The date is rendered inline and revealed through
+          `@media (hover: none)` in my-style.scss.
+        {% endcomment %}
+        <span class="post-modified-date">{{ modified_tip }}</span>
       </time>
       {% endif %}{% endif %}
     </p>
@@ -93,7 +110,7 @@
     {% assign cover = post.image | default: include.fallback_cover %}
     {% unless hide_image %}{% if cover %}
       <div class="img lead sixteen-nine">
-        {% include components/hy-img.html img=cover alt=post.title %}
+        {% include components/hy-img.html img=cover alt=post.title eager=no_excerpt %}
       </div>
       {% assign alt = '' %}
     {% endif %}{% endunless %}
