@@ -975,7 +975,8 @@ It has two modes:
      source was unreliable for CN visitors) and swaps those blocks for rendered
      SVG. The bundle is 934 KB over the wire, so it is fetched only when a
      diagram is about to scroll into view (IntersectionObserver, 200px ahead);
-     until then the fenced source stays readable as a code block. Diagrams
+     until the bundle lands the block shows a “loading” note instead of the
+     raw fenced source (my-style.scss). Diagrams
      re-render after every hy-push-state navigation and re-color when the dark
      theme toggles (the toggle IIFE above runs its click handler first, so
      `body.dark-mode` is up to date here). */
@@ -1035,8 +1036,8 @@ It has two modes:
         /* Rouge emits a bare <pre> for ```mermaid fences (no `.highlight`
            wrapper), so the theme's dark-mode code-block background never
            reaches it. Tag the host now — renderOne hoists a <code> inside a
-           <pre> up to the <pre> — so my-style.scss can paint the placeholder
-           like a code block before the bundle arrives. */
+           <pre> up to the <pre> — so my-style.scss can hide the raw source
+           behind the loading note before the bundle arrives. */
         var host = el;
         if (el.tagName === 'CODE' && el.parentElement && el.parentElement.tagName === 'PRE') {
           host = el.parentElement;
@@ -1098,7 +1099,16 @@ It has two modes:
         draining = false;
         if (queue.length) drain();
       }, function () {
-        /* module failed to load: plain code blocks stay */
+        /* Module failed to load: my-style.scss hid the fenced source behind
+           the `.mermaid-host` loading note, so drop that class to bring the
+           readable code block back. */
+        for (var k = 0; k < pending.length; k++) {
+          var ph = pending[k];
+          if (ph.tagName === 'CODE' && ph.parentElement && ph.parentElement.tagName === 'PRE') {
+            ph = ph.parentElement;
+          }
+          if (ph.classList) ph.classList.remove('mermaid-host');
+        }
         draining = false;
       });
     }

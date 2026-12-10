@@ -1038,9 +1038,62 @@ article.post {
    host with `.mermaid-host` while the bundle loads; `renderOne()` then replaces
    the class with `.mermaid-wrap`. Both are transparent so the diagram sits
    directly on the page background. */
-pre.mermaid-host,
+.mermaid-host,
 .mermaid-wrap {
   background-color: transparent;
+}
+
+/* The fenced source is valid, readable YAML — while the 735 KB bundle was
+   downloading (≈1.3s after the diagram scrolls into view on Slow 4G) the page
+   showed `flowchart TB …` and looked broken. The host is tagged as soon as the
+   page loads, so hide the raw text (height is kept, no layout shift) and show
+   a loading note instead. `renderOne()` swaps the class, which removes the
+   note; if the bundle fails to load the JS drops `.mermaid-host` again and the
+   source comes back. */
+.mermaid-host {
+  position: relative;
+
+  > code,
+  > pre {
+    visibility: hidden;
+  }
+
+  &::before {
+    content: '图表加载中…';
+
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+
+    animation: mermaid-pending 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes mermaid-pending {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mermaid-host::before {
+    animation: none;
+  }
 }
 
 /* === Image lightbox =======================================================
@@ -1183,6 +1236,14 @@ pre.mermaid-host,
    info as a native fallback (e.g. touch). The tooltip uses an explicit dark
    surface with a matching dark-mode variant via the night-theme block. */
 .post-date {
+  /* Waline fills the counter ~8s after load; until then the label read
+     "浏览量" with nothing after it. `:has()` + `:empty` hides the whole
+     chunk while the span is still blank (browsers without `:has()` simply
+     keep the old behaviour). */
+  .post-views:has(.waline-pageview-count:empty) {
+    display: none;
+  }
+
   .post-modified {
     position: relative;
 
@@ -1232,6 +1293,23 @@ pre.mermaid-host,
     &:focus-within::after {
       opacity: 1;
       visibility: visible;
+    }
+
+    /* Wide screens (mouse) keep the compact label + hover tooltip. */
+    .post-modified-date {
+      display: none;
+    }
+  }
+
+  /* Touch devices cannot hover, so the tooltip was the only place the date
+     ever appeared. Show it inline there instead. */
+  @media (hover: none) {
+    .post-modified::after {
+      display: none;
+    }
+
+    .post-modified .post-modified-date {
+      display: inline;
     }
   }
 }

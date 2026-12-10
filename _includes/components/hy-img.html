@@ -22,6 +22,20 @@
 {% endif %}
 
 {% unless site.hydejack.no_img %}
+{% if include.eager %}
+  {% comment %}
+    Above-the-fold images (the article lead) skip <hy-img> on purpose: the
+    custom element only starts the download once the theme bundle has run,
+    which left the cover blank for seconds on a cold visit. A plain <img> is
+    picked up by the preload scanner while the HTML is still parsing.
+  {% endcomment %}
+  <img
+    {{ attrs }}
+    {% if include.property %}property="{{ include.property }}"{% endif %}
+    fetchpriority="high"
+    decoding="async"
+  />
+{% else %}
   <hy-img
     {{ attrs }}
     {% if include.property %}property="{{ include.property }}"{% endif %}
@@ -32,6 +46,7 @@
       <span class="icon-cog"></span>
     </span>
   </hy-img>
+{% endif %}
 {% else %}
   <img
     {{ attrs }}
