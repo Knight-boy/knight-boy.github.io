@@ -1689,18 +1689,29 @@ It has two modes:
       if (!path || !server) return;
       span.setAttribute('data-counted', '');
       var lang = w.navigator.language || 'zh-CN';
-      fetch(server.replace(/\/+$/, '') + '/api/article?lang=' + encodeURIComponent(lang), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: path, type: 'time', action: 'inc' })
-      }).then(function (r) {
-        return r.ok ? r.json() : null;
-      }).then(function (res) {
-        var row = res && res.data && res.data[0];
-        var n = row ? parseInt(row.time, 10) : NaN;
-        if (isNaN(n) || span !== d.querySelector('.waline-pageview-count')) return;
-        span.textContent = String(n);
-      }, function () { /* offline: `.post-views` stays hidden */ });
+      var url = server.replace(/\/+$/, '') + '/api/article?lang=' + encodeURIComponent(lang);
+
+      function attempt(tries) {
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: path, type: 'time', action: 'inc' })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json();
+        }).then(function (res) {
+          var row = res && res.data && res.data[0];
+          var n = row ? parseInt(row.time, 10) : NaN;
+          if (isNaN(n) || span !== d.querySelector('.waline-pageview-count')) return;
+          span.textContent = String(n);
+        }).catch(function () {
+          /* one retry after a transient failure, then give up:
+             `.post-views` stays hidden rather than showing a wrong number */
+          if (tries > 0) w.setTimeout(function () { attempt(tries - 1); }, 3000);
+        });
+      }
+
+      attempt(1);
     }
 
     function reset() {
