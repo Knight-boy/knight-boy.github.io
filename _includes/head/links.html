@@ -20,7 +20,18 @@
   This is to avoid hard-coding URLs in JS (where they can't be discovered by automated tools).
 -->{% endcomment %}
 <link rel="dns-prefetch" href="{{ '/'                                                                       | relative_url }}" id="_baseURL">
+{% comment %}<!--
+  The theme bundle is injected at the end of <body> (body/scripts.html), which
+  used to mean its 94 KB (gzip) only started downloading after the whole body
+  had been parsed — measured at ~5 s on a slow 4G profile, long after the
+  article cover. A same-URL `preload as="script"` starts the request from
+  <head> and the later <script> reuses it.
+-->{% endcomment %}
+{% unless page.redirect %}
+<link rel="preload" as="script" href="{{ '/assets/js/hydejack-8.1.1.js'                             | relative_url }}" id="_hrefJS">
+{% else %}
 <link rel="dns-prefetch" href="{{ '/assets/js/hydejack-8.1.1.js'                                     | relative_url }}" id="_hrefJS">
+{% endunless %}
 <link rel="dns-prefetch" href="{{ '/sw.js'                                                                  | relative_url }}" id="_hrefSW">
 <link rel="dns-prefetch" href="{{ '/assets/bower_components/fontfaceobserver/fontfaceobserver.standalone.js'| relative_url }}" id="_hrefFFO">
 <link rel="dns-prefetch" href="{{ '/assets/bower_components/katex/dist/katex.min.js'                        | relative_url }}" id="_hrefKatexJS">

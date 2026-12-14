@@ -1,18 +1,11 @@
 {% if site.waline.enable %}
-<link rel="stylesheet" href="/assets/vendor/waline/waline.css" />
-<div id="waline-thread"></div>
-<script type="module">
-  import { init } from '/assets/vendor/waline/waline.js';
-  init({
-    el: '#waline-thread',
-    serverURL: '{{ site.waline.serverurl }}',
-    /* Hydejack's dark toggle puts `dark-mode` on <body> — Waline re-renders
-       dark whenever the selector matches. */
-    dark: 'body.dark-mode',
-    /* anonymous comments like Valine: all three fields optional */
-    meta: ['nick', 'mail', 'link'],
-    /* pageview: counts this page + fills every .waline-pageview-count span */
-    pageview: true,
-  });
-</script>
+{% comment %}<!--
+  The comment client is no longer imported here. A static `type="module"`
+  script is part of the DOMContentLoaded critical path: the browser holds the
+  event until the 102 KB Waline bundle (plus its CORS preflights) lands, even
+  though the thread sits at the very bottom of the page. The markup is now a
+  plain placeholder and my-scripts.html imports the client the first time the
+  thread approaches the viewport.
+-->{% endcomment %}
+<div id="waline-thread" data-server-url="{{ site.waline.serverurl }}"></div>
 {% endif %}

@@ -74,15 +74,15 @@
       {% include components/tag-list.html tags=post.tags meta=site.featured_tags start_with=tag_start separator=tag_separator %}
       {% comment %}
         View counts are an article-page feature: blog cards (home/list) never
-        load the Waline client, so the label used to render there with an
-        empty number forever. `.post-views` also stays hidden until the
-        counter script has filled the span (my-style.scss) — on article pages
-        the number arrives ~8s after load.
+        fetch the counter, so the label used to render there with an empty
+        number forever. `.post-views` also stays hidden until my-scripts.html
+        has filled the span (my-style.scss) — that is now a single POST to the
+        Waline counter, independent of the comment client.
       {% endcomment %}
       {% if no_excerpt %}
       <span class="post-views">
         <em class="post-meta-item-text">浏览量</em>
-        <span class="waline-pageview-count" data-path="{{ post.url | relative_url }}"></span>
+        <span class="waline-pageview-count" data-path="{{ post.url | relative_url }}" data-server-url="{{ site.waline.serverurl }}"></span>
       </span>
       {% endif %}
       {% if no_link_title %}{% if post.modified %}

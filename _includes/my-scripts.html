@@ -1612,6 +1612,112 @@ It has two modes:
     }
   }(window, document);
 
+  /* === Comments + pageviews (lazy Waline) =================================
+     The comment client used to be imported by a static `type="module"`
+     script in the article markup. Module scripts are fetched before
+     DOMContentLoaded resolves, so the 102 KB Waline bundle (plus its CORS
+     preflights) sat in front of every article page although the thread is at
+     the very bottom. The markup is now a placeholder (my-comments.html) and
+     the client is imported the first time the thread comes within 600 px of
+     the viewport.
+     The view counter does not wait for any of that: one POST to Waline's
+     article endpoint (`type=time&action=inc`) answers with the new total —
+     exactly what Waline's `pageview: true` did. `pageview: false` at init()
+     keeps the client from counting the same visit a second time. */
+  !function (w, d) {
+    var WJS = '/assets/vendor/waline/waline.js';
+    var WCSS = '/assets/vendor/waline/waline.css';
+    var inst = null; /* mounted Waline instance, so push-state can unmount it */
+    var io = null; /* observer for the current thread element */
+    var cssAdded = false;
+
+    function thread() { return d.getElementById('waline-thread'); }
+
+    function addCss() {
+      if (cssAdded) return;
+      cssAdded = true;
+      var l = d.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = WCSS;
+      l.setAttribute('data-waline-style', '');
+      d.head.appendChild(l);
+    }
+
+    function boot(host) {
+      if (!host || host.hasAttribute('data-waline-started')) return;
+      host.setAttribute('data-waline-started', '');
+      addCss();
+      import(WJS).then(function (mod) {
+        if (host !== thread()) return; /* navigated away while loading */
+        inst = mod.init({
+          el: '#waline-thread',
+          serverURL: host.getAttribute('data-server-url'),
+          /* Hydejack's dark toggle puts `dark-mode` on <body>. */
+          dark: 'body.dark-mode',
+          meta: ['nick', 'mail', 'link'],
+          pageview: false
+        });
+      }, function () {
+        /* the import failed (offline / blocked): allow a retry next time */
+        host.removeAttribute('data-waline-started');
+      });
+    }
+
+    function watch() {
+      if (io) { io.disconnect(); io = null; }
+      var host = thread();
+      if (!host) return;
+      if (!w.IntersectionObserver) { boot(host); return; }
+      io = new w.IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (!entries[i].isIntersecting) continue;
+          io.disconnect();
+          io = null;
+          boot(host);
+          return;
+        }
+      }, { rootMargin: '600px 0px' });
+      io.observe(host);
+    }
+
+    /* One request: the endpoint increments and returns the new total. */
+    function views() {
+      var span = d.querySelector('.waline-pageview-count');
+      if (!span || span.hasAttribute('data-counted')) return;
+      var path = span.getAttribute('data-path');
+      var server = span.getAttribute('data-server-url');
+      if (!path || !server) return;
+      span.setAttribute('data-counted', '');
+      var lang = w.navigator.language || 'zh-CN';
+      fetch(server.replace(/\/+$/, '') + '/api/article?lang=' + encodeURIComponent(lang), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: path, type: 'time', action: 'inc' })
+      }).then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (res) {
+        var row = res && res.data && res.data[0];
+        var n = row ? parseInt(row.time, 10) : NaN;
+        if (isNaN(n) || span !== d.querySelector('.waline-pageview-count')) return;
+        span.textContent = String(n);
+      }, function () { /* offline: `.post-views` stays hidden */ });
+    }
+
+    function reset() {
+      if (inst && inst.destroy) {
+        try { inst.destroy(); } catch (e) { /* ignore */ }
+      }
+      inst = null;
+      views();
+      watch();
+    }
+
+    var pushStateEl = d.getElementsByTagName('hy-push-state')[0];
+    views();
+    watch();
+    if (pushStateEl) pushStateEl.addEventListener('hy-push-state-load', reset);
+  }(window, document);
+
 </script>
 {% comment %}
 <!-- Example for the CloudFlare mail protection script.
