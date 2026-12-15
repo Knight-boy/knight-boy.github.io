@@ -517,6 +517,15 @@ article.post .post-title,
   margin-top: var(--post-title-gap);
 }
 
+/* The FLIP overlay clones only the title, not the breadcrumb above it, so the
+   clone lands one breadcrumb line too high and the real title jumps down ~20px
+   when it takes over (measured: clone top 77 vs real top 97 at 1440px). Add the
+   breadcrumb's line box (0.72rem font × 1.6 line-height, see `.breadcrumb`) to
+   the clone's gap. `:not(.hr)` skips the cloned section headings. */
+.animation-main h1.page-title:not(.hr) {
+  margin-top: calc(var(--post-title-gap) + 1.152rem);
+}
+
 // The toggle button pinned to the right edge in overlay mode
 // (created and shown/hidden from `_includes/my-scripts.html`).
 .toc-btn {
