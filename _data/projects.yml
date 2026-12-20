@@ -14,6 +14,13 @@
   repo: https://github.com/Knight-boy/knight-boy.github.io
   stack: [Jekyll, SCSS, JavaScript]
 
+- name: Hypora
+  description: 本地 Markdown 桌面编辑器，所见即所得，多标签笔记库，支持公式、Mermaid 图表与导出 HTML / PDF。
+  image: /assets/img/blog/hypora-cover.jpg
+  link: https://github.com/Knight-boy/Hypora
+  repo: https://github.com/Knight-boy/Hypora
+  stack: [Electron, React, TypeScript, Milkdown]
+
 # 追加新项目示例（去掉注释即生效）：
 # - name: 项目名
 #   description: 一句话介绍这个项目做了什么、亮点在哪。
