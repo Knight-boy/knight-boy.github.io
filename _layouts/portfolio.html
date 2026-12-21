@@ -25,7 +25,7 @@ layout: base
 
       <div class="img lead sixteen-nine">
         {% assign cover = p.image | default: '/assets/img/blog/og-default.jpg' %}
-        {% include components/hy-img.html img=cover alt=p.name %}
+        {% include components/hy-img.html img=cover alt=p.name eager=true %}
       </div>
 
       {% include components/message.html text=p.description %}
