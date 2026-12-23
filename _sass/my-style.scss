@@ -1088,6 +1088,13 @@ article.post {
 .mermaid-host {
   position: relative;
 
+  /* The raw fenced source is much shorter than the rendered diagram (a
+     3–12-line fence is ~100–260px tall, the resulting SVG ~210–490px), so
+     the loading box was a thin strip and the page below jumped by up to
+     ~380px when the SVG replaced it. Reserve a diagram-sized box from the
+     start so the placeholder has a consistent height and the jump shrinks. */
+  min-height: 20rem;
+
   > code,
   > pre {
     visibility: hidden;
@@ -1909,5 +1916,27 @@ article.post table:not(.highlight) {
   td:first-child,
   th:first-child {
     padding-left: 0.5rem;
+  }
+}
+
+// ============================================================================
+// Narrow screens: multi-column tables used to squeeze every cell to 1–2
+// characters per line (5 columns in 350px → "单次\n调用", 4-character headers
+// split in half). The theme already turns tables into `display: block;
+// overflow-x: auto` scrollers; for tables with 4+ columns give each column a
+// readable 8em floor and stop headers wrapping so the table scrolls sideways
+// instead of crushing its columns. 2–3 column tables still fit and are left
+// untouched; wide screens are untouched too.
+// ============================================================================
+@media screen and (max-width: 48em) {
+  article.post table:not(.highlight):has(th:nth-child(4)) {
+    th {
+      white-space: nowrap;
+    }
+
+    td,
+    th {
+      min-width: 8em;
+    }
   }
 }
