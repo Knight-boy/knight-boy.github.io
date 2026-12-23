@@ -271,6 +271,12 @@ plugins:
   - jekyll-sitemap
   - jekyll-titles-from-headings
 
+# jekyll-feed: ship titles + descriptions instead of the full HTML of the latest
+# 10 posts. The home page links /feed.xml and the full content made it ~400 KB;
+# readers still get each post's summary and click through to the site.
+feed:
+  excerpt_only: true
+
 # Theme
 # ---------------------------------------------------------------------------------------
 
