@@ -1,7 +1,7 @@
 ---
 title: "实测 context-mode：省下的不是 token，是你的读文件习惯"
 date: 2026-12-05
-modified: 2026-12-05
+modified: 2026-12-25
 image: /assets/img/blog/ai-agent-architecture.webp
 description: >
   context-mode 宣称能把 99.4% 的工具输出挡在上下文之外。我在自己的博客仓库里做了对照实验：同一任务、同一模型、装与不装各跑一遍，用 step_finish 的 token 数据说话。结论是它确实把 40KB 文件的读取挡在了外面，但整场会话的总 token 反而涨了 5.7%，它自己记录的 kept_out 是 0%。
@@ -45,6 +45,15 @@ flowchart TD
 - 插件通过项目级配置启用（`.opencode/opencode.json` 的 `plugins` 数组），只影响这个仓库
 - 每组任务用 `opencode run --auto --archived --format json` 各跑一遍，装与不装
 - 从 JSONL 的 `step_finish` 事件里累加 token
+
+``` mermaid
+flowchart TD
+    T[同一任务与同一模型] --> R1[不装插件]
+    T --> R2[装 context-mode]
+    R1 --> M[step_finish 累加 token]
+    R2 --> M
+    M --> C[比较新输入 缓存读 峰值上下文]
+```
 
 两组任务都取自真实待办：
 
@@ -118,6 +127,15 @@ from events where session_id = 'ses_...';
 ## 五、它什么时候真的值
 
 把上面的机制倒过来推，结论很清楚：它只在**单次工具输出几十到几百 KB、而你只需要其中一小段**时划算。
+
+``` mermaid
+flowchart TD
+    Q[一次工具调用] --> Q1{输出超过 16KB 吗}
+    Q1 -- 否 --> N[小文件场景 基本是纯亏]
+    Q1 -- 是 --> Q2{只需要其中一小段吗}
+    Q2 -- 否 --> N2[完整内容都要读 没必要拦截]
+    Q2 -- 是 --> Y[值得用 context-mode]
+```
 
 - 1MB 构建日志里找那 20 行报错
 - 抓一个长网页，只要其中的表格

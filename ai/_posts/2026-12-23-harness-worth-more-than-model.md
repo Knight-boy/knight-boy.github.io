@@ -2,7 +2,7 @@
 title: "为什么说 Harness 比模型更值钱：长时程 Agent 的工程拆解"
 date: 2026-12-23
 image: /assets/img/blog/caleb-george.jpg
-modified: 2026-12-23
+modified: 2026-12-25
 description: >
   同一个模型，换一套 harness，结果能从“核心玩法坏掉的半成品”变成“能玩的完整应用”。拆解长时程 Agent 的跨会话交接、上下文重置与压缩、生成-评估闭环、多智能体并行与托管运行时，以及为什么模型越强越要重审 harness。
 author: author2
@@ -112,6 +112,15 @@ Anthropic 在应用开发实验里搭了一个受 GAN 启发的三角色 harness
 - **Planner**：把用户一句 1 到 4 句话的需求扩写成完整产品规格。刻意强调产品目标和高层设计，不写死技术细节，避免早期错误顺着规格向下级联。
 - **Generator**：按规格逐个 sprint 实现，每个 sprint 结束先自评再交给 QA。
 - **Evaluator**：用 Playwright MCP 像真实用户一样点开页面、调接口、查数据库状态，对照 sprint 合同里的验收标准逐条判定。
+
+``` mermaid
+flowchart TD
+    P[Planner 需求规格] --> G[Generator 逐 sprint 实现]
+    G --> C[sprint 合同与验收标准]
+    C --> E[Evaluator 用浏览器验收]
+    E -->|不通过| G
+    E -->|通过| N[进入下一个 sprint]
+```
 
 有意思的是 **sprint 合同**：写代码之前，生成者先提出这个 sprint 做什么、怎么验证成功，评估者审这一份提议，双方来回修改到达成一致。合作通过文件完成，契约粒度可以很细——第三个 sprint 单是关卡编辑器就有 27 条验收标准。
 

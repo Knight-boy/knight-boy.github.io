@@ -2,7 +2,7 @@
 title: "Skills 机制详解"
 date: 2026-11-05
 image: /assets/img/blog/w3m.jpg
-modified: 2026-11-05
+modified: 2026-12-25
 description: >
   OpenCode 的 Skills 扩展机制：按需加载的说明书如何节省上下文、SKILL.md 的结构与 front matter、发现位置与优先级、权限控制，以及与 Agent、命令、AGENTS.md 的分工。附本站真实技能案例。
 author: author2
@@ -82,6 +82,18 @@ OpenCode 自动搜索这些位置：
 | 兼容通用 agents | `.agents/skills/` |
 | 自定义 | `opencode.json` 的 `skills` 数组：本地目录或 **HTTP 目录** |
 
+五路来源最终汇成一张模型可见的目录：
+
+``` mermaid
+flowchart LR
+    P[项目级 .opencode/skills] --> R[技能注册表]
+    G[全局 ~/.config/opencode/skills] --> R
+    C[Claude Code 兼容目录] --> R
+    A[通用 agents 兼容目录] --> R
+    H[HTTP 目录或配置数组] --> R
+    R --> M[模型可见目录]
+```
+
 最后一种是团队共享的关键：把一个 `index.json` 放在 HTTP 服务上，OpenCode 会按清单下载技能文件并缓存——改了文件就递增 `version` 字段触发刷新。公司级的统一规范可以这样做成分发。
 
 两条命名规则：
@@ -107,6 +119,16 @@ OpenCode 自动搜索这些位置：
 - `allow`：自动发现并加载；
 - `ask`：能发现，加载前先问你；
 - `deny`：从模型面前完全隐藏，手动加载也被拒。
+
+``` mermaid
+flowchart TD
+    L[模型请求加载技能] --> C{匹配权限规则}
+    C -- allow --> A[自动加载]
+    C -- ask --> U[询问用户]
+    U -- 批准 --> A
+    U -- 拒绝 --> D[拒绝并回传原因]
+    C -- deny --> D
+```
 
 规则按顺序匹配、最后一条生效，也可以只挂在某个 Agent 上。比如给“只读探索型”子代理 deny 掉所有会改文件的技能，是合理的防线。
 
