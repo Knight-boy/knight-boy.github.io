@@ -1182,6 +1182,399 @@ It has two modes:
     }
   }(window, document);
 
+  /* === PlantUML diagrams ===================================================
+     ```plantuml and ```puml fences arrive as <pre><code class="language-...">.
+     This IIFE lazily loads the vendored plantuml-encoder, encodes the source,
+     and asks public PlantUML rendering endpoints for SVG (plantuml.com first,
+     Kroki as fallback). The SVG is embedded as a data URI image; syntax or
+     network failures keep the original source visible with an error note.
+     Results are cached per source for the session and rendered sequentially. */
+  !function (w, d) {
+    var ENC_JS = '/assets/js/vendor/plantuml-encoder.min.js';
+    var ENDPOINTS = [
+      'https://www.plantuml.com/plantuml/svg/~1',
+      'https://kroki.io/plantuml/svg/'
+    ];
+    var MAX_SOURCE = 256 * 1024;
+    var MAX_OUTPUT = 8 * 1024 * 1024;
+    var TIMEOUT = 20000;
+    var MAX_ERR = 300;
+    var encoderReady = null;
+    var cache = Object.create(null);
+    var queue = [];
+    var draining = false;
+    var io = null;
+
+    function getEncoder() {
+      if (w.plantumlEncoder && typeof w.plantumlEncoder.encode === 'function') {
+        return Promise.resolve(w.plantumlEncoder);
+      }
+      if (encoderReady) return encoderReady;
+      encoderReady = new Promise(function (resolve, reject) {
+        var s = d.createElement('script');
+        s.src = ENC_JS;
+        s.async = true;
+        s.onload = function () {
+          if (w.plantumlEncoder && typeof w.plantumlEncoder.encode === 'function') resolve(w.plantumlEncoder);
+          else reject(new Error('PlantUML 编码器已加载但 encode 接口缺失'));
+        };
+        s.onerror = function () { reject(new Error('PlantUML 编码器加载失败')); };
+        d.head.appendChild(s);
+      });
+      return encoderReady;
+    }
+
+    function stripComments(source) {
+      var out = '';
+      var i = 0;
+      var n = source.length;
+      var lineStart = true;
+      var inString = false;
+      while (i < n) {
+        var ch = source.charAt(i);
+        if (inString) {
+          out += ch;
+          if (ch === '\\' && i + 1 < n) { out += source.charAt(i + 1); i += 2; continue; }
+          if (ch === '"') inString = false;
+          if (ch === '\n') lineStart = true; else if (ch !== ' ' && ch !== '\t' && ch !== '\r') lineStart = false;
+          i += 1;
+          continue;
+        }
+        if (ch === '/' && source.charAt(i + 1) === "'") {
+          out += '  ';
+          i += 2;
+          while (i < n) {
+            if (source.charAt(i) === "'" && source.charAt(i + 1) === '/') { out += '  '; i += 2; break; }
+            if (source.charAt(i) === '\n') { out += '\n'; lineStart = true; } else { out += ' '; if (source.charAt(i) !== ' ' && source.charAt(i) !== '\t' && source.charAt(i) !== '\r') lineStart = false; }
+            i += 1;
+          }
+          continue;
+        }
+        if (ch === '\n') { out += '\n'; lineStart = true; i += 1; continue; }
+        if (ch === "'" && lineStart) {
+          while (i < n && source.charAt(i) !== '\n') { out += ' '; i += 1; }
+          continue;
+        }
+        if (ch === '"') { inString = true; out += ch; lineStart = false; i += 1; continue; }
+        if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\uFEFF') lineStart = false;
+        out += ch;
+        i += 1;
+      }
+      return out;
+    }
+
+    function stripQuoted(line) {
+      var out = '';
+      var inString = false;
+      for (var i = 0; i < line.length; i += 1) {
+        var ch = line.charAt(i);
+        if (inString) {
+          if (ch === '\\' && i + 1 < line.length) { out += '  '; i += 1; continue; }
+          if (ch === '"') { inString = false; out += ch; } else out += ' ';
+          continue;
+        }
+        if (ch === '"') inString = true;
+        out += ch;
+      }
+      return out;
+    }
+
+    function isIdChar(code) {
+      return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95;
+    }
+
+    function containsNewpage(text) {
+      var lower = text.toLowerCase();
+      var index = lower.indexOf('newpage');
+      while (index !== -1) {
+        var before = index > 0 ? lower.charCodeAt(index - 1) : -1;
+        var after = index + 7 < lower.length ? lower.charCodeAt(index + 7) : -1;
+        if (!isIdChar(before) && !isIdChar(after)) return true;
+        index = lower.indexOf('newpage', index + 1);
+      }
+      return false;
+    }
+
+    function validateSource(source) {
+      if (new Blob([source]).size > MAX_SOURCE) return 'PlantUML 代码不能超过 256 KiB';
+      var stripped = stripComments(source.replace(/^\uFEFF/, ''));
+      var lines = stripped.split(/\r?\n/);
+      for (var i = 0; i < lines.length; i += 1) {
+        var trimmed = lines[i].replace(/^\s+/, '');
+        if (/^!\s*(include|includeurl|import|importurl|includedef)\b/i.test(trimmed)) {
+          return '不支持读取外部文件或网络的 PlantUML 指令：' + trimmed.split(/\s+/)[0];
+        }
+        if (trimmed.charAt(0) === '!') {
+          if (containsNewpage(trimmed)) return '一个代码块只能包含一张 PlantUML 图，不支持 newpage 多页，请拆分为多个 plantuml 代码块';
+          continue;
+        }
+        if (containsNewpage(stripQuoted(lines[i]))) {
+          return '一个代码块只能包含一张 PlantUML 图，不支持 newpage 多页，请拆分为多个 plantuml 代码块';
+        }
+      }
+      return null;
+    }
+
+    function limitText(value) {
+      var text = String(value || '').replace(/\s+/g, ' ').trim();
+      return text.length > MAX_ERR ? text.slice(0, MAX_ERR - 1) + '…' : text;
+    }
+
+    function parseError(text, contentType) {
+      var raw = String(text || '');
+      if (/svg/i.test(contentType || '') || /^\s*<svg[\s>]/i.test(raw)) {
+        var lines = [];
+        try {
+          var doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+          var nodes = doc.getElementsByTagName('text');
+          for (var i = 0; i < nodes.length; i += 1) {
+            var part = String(nodes[i].textContent || '').replace(/\s+/g, ' ').trim();
+            if (part) lines.push(part);
+          }
+        } catch (e) {}
+        var full = lines.join(' ');
+        var lineMatch = full.match(/\(line\s*:?\s*(\d+)/i);
+        var reason = '';
+        for (var j = 0; j < lines.length; j += 1) {
+          if (/Syntax Error|Error line|syntax error/i.test(lines[j])) { reason = lines[j]; break; }
+        }
+        if (!reason) reason = lines.length ? lines[lines.length - 1] : limitText(raw.replace(/<[^>]+>/g, ' '));
+        if (reason) return (lineMatch ? '第 ' + lineMatch[1] + ' 行：' : '') + limitText(reason);
+      }
+      var plain = limitText(raw.replace(/<[^>]+>/g, ' '));
+      return plain || 'PlantUML 语法错误';
+    }
+
+    function request(url) {
+      return new Promise(function (resolve, reject) {
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          if (controller) controller.abort();
+          reject(new Error('请求超时'));
+        }, TIMEOUT);
+        function finish(fn, value) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          fn(value);
+        }
+        w.fetch(url, controller ? { signal: controller.signal } : {}).then(function (res) {
+          res.text().then(function (text) {
+            finish(resolve, { status: res.status, contentType: res.headers.get('content-type') || '', text: text });
+          }, function (err) { finish(reject, err); });
+        }, function (err) { finish(reject, err); });
+      });
+    }
+
+    function cleanSvg(text) {
+      var svg = String(text || '').replace(/<\?(?:plantuml|xml)\b[\s\S]*?\?>/gi, '').trim();
+      var roots = svg.match(/<svg(?=[\s>])/gi);
+      if (roots && roots.length > 1) return { ok: false, message: '一个代码块只能包含一张 PlantUML 图，请拆分为多个 plantuml 代码块' };
+      if (!svg || svg.indexOf('<svg') !== 0 || svg.slice(-6) !== '</svg>' || !roots || roots.length !== 1) {
+        return { ok: false, message: 'PlantUML 输出无效' };
+      }
+      return { ok: true, svg: svg };
+    }
+
+    function requestSvg(encoded) {
+      var failures = [];
+      function attempt(index) {
+        if (index >= ENDPOINTS.length) {
+          return Promise.reject(new Error('无法连接 PlantUML 渲染服务（' + failures.join('；') + '）'));
+        }
+        return request(ENDPOINTS[index] + encoded).then(function (res) {
+          function next(reason) {
+            failures.push(reason);
+            return attempt(index + 1);
+          }
+          if (res.status >= 200 && res.status < 300) {
+            if (new Blob([res.text]).size > MAX_OUTPUT) return next('输出超过大小限制');
+            var cleaned = cleanSvg(res.text);
+            if (cleaned.ok) return cleaned.svg;
+            return next(cleaned.message);
+          }
+          if (res.status === 400) {
+            var err = new Error(parseError(res.text, res.contentType));
+            err.syntax = true;
+            throw err;
+          }
+          if (res.status === 429 || res.status >= 500) return next('HTTP ' + res.status);
+          throw new Error('PlantUML 服务返回 HTTP ' + res.status);
+        }, function () {
+          failures.push('网络错误或超时');
+          return attempt(index + 1);
+        });
+      }
+      return attempt(0);
+    }
+
+    function svgDataUrl(svg) {
+      var bytes = new TextEncoder().encode(svg);
+      var binary = '';
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return 'data:image/svg+xml;base64,' + w.btoa(binary);
+    }
+
+    function hostOf(block) {
+      if (block.tagName === 'CODE' && block.parentElement && block.parentElement.tagName === 'PRE') return block.parentElement;
+      return block;
+    }
+
+    function fail(host, message) {
+      host.classList.remove('plantuml-host');
+      if (!host.parentNode) return;
+      var note = d.createElement('div');
+      note.className = 'plantuml-error';
+      note.textContent = 'PlantUML 渲染失败：' + message;
+      host.parentNode.insertBefore(note, host);
+    }
+
+    function findBlocks() {
+      var outer = d.querySelectorAll('#_main .language-plantuml, #_main .language-puml');
+      var out = [];
+      for (var i = 0; i < outer.length; i += 1) {
+        var el = outer[i];
+        if (el.getAttribute('data-plantuml') === '1') continue;
+        el.setAttribute('data-plantuml', '1');
+        var host = hostOf(el);
+        host.classList.add('plantuml-host');
+        out.push(el);
+      }
+      return out;
+    }
+
+    function renderOne(encoder, block) {
+      var host = hostOf(block);
+      var text = String(block.textContent || '').replace(/^\s+/, '').replace(/\s+$/, '');
+      if (!text) {
+        host.classList.remove('plantuml-host');
+        return Promise.resolve();
+      }
+      var problem = validateSource(text);
+      if (problem) {
+        fail(host, problem);
+        return Promise.resolve();
+      }
+      if (cache[text]) {
+        var cached = cache[text];
+        if (cached.ok) {
+          var cachedWrap = d.createElement('div');
+          cachedWrap.className = 'plantuml-diagram';
+          var cachedImg = d.createElement('img');
+          cachedImg.src = cached.dataUrl;
+          cachedImg.alt = 'PlantUML 图表';
+          cachedImg.draggable = false;
+          cachedWrap.appendChild(cachedImg);
+          host.innerHTML = '';
+          host.className = 'plantuml-wrap';
+          host.appendChild(cachedWrap);
+        } else {
+          fail(host, cached.message);
+        }
+        return Promise.resolve();
+      }
+      var encoded;
+      try {
+        encoded = encoder.encode(text);
+      } catch (err) {
+        var encodeMessage = String((err && err.message) || err || '编码失败');
+        cache[text] = { ok: false, message: encodeMessage };
+        fail(host, encodeMessage);
+        return Promise.resolve();
+      }
+      return requestSvg(encoded).then(function (svg) {
+        var dataUrl = svgDataUrl(svg);
+        cache[text] = { ok: true, dataUrl: dataUrl };
+        if (!host.isConnected) return;
+        var wrap = d.createElement('div');
+        wrap.className = 'plantuml-diagram';
+        var img = d.createElement('img');
+        img.src = dataUrl;
+        img.alt = 'PlantUML 图表';
+        img.draggable = false;
+        wrap.appendChild(img);
+        host.innerHTML = '';
+        host.className = 'plantuml-wrap';
+        host.appendChild(wrap);
+      }, function (err) {
+        var message = String((err && err.message) || err || '渲染失败');
+        cache[text] = { ok: false, message: message };
+        if (!host.isConnected) return;
+        fail(host, message);
+      });
+    }
+
+    function drain() {
+      if (draining || !queue.length) return;
+      draining = true;
+      var pending = queue.splice(0);
+      getEncoder().then(function (encoder) {
+        var chain = Promise.resolve();
+        for (var i = 0; i < pending.length; i += 1) {
+          (function (block) {
+            chain = chain.then(function () {
+              if (!block.isConnected) return;
+              return renderOne(encoder, block);
+            });
+          })(pending[i]);
+        }
+        return chain;
+      }).then(function () {
+        draining = false;
+        if (queue.length) drain();
+      }, function (err) {
+        var message = String((err && err.message) || err || 'PlantUML 编码器加载失败');
+        for (var k = 0; k < pending.length; k += 1) {
+          var block = pending[k];
+          if (!block.isConnected) continue;
+          fail(hostOf(block), message);
+        }
+        draining = false;
+        if (queue.length) drain();
+      });
+    }
+
+    function enqueue(blocks) {
+      for (var i = 0; i < blocks.length; i += 1) {
+        if (queue.indexOf(blocks[i]) < 0) queue.push(blocks[i]);
+      }
+      drain();
+    }
+
+    function observe(blocks) {
+      if (!blocks.length) return;
+      if (!('IntersectionObserver' in w)) { enqueue(blocks); return; }
+      if (!io) {
+        io = new w.IntersectionObserver(function (entries) {
+          var hit = [];
+          for (var i = 0; i < entries.length; i += 1) {
+            if (!entries[i].isIntersecting) continue;
+            io.unobserve(entries[i].target);
+            hit.push(entries[i].target);
+          }
+          if (hit.length) enqueue(hit);
+        }, { 'rootMargin': '200px 0px' });
+      }
+      for (var j = 0; j < blocks.length; j += 1) io.observe(blocks[j]);
+    }
+
+    function decorate() {
+      observe(findBlocks());
+    }
+
+    var pushStateEl = d.getElementsByTagName('hy-push-state')[0];
+    decorate();
+    if (pushStateEl) {
+      pushStateEl.addEventListener('hy-push-state-load', decorate);
+      pushStateEl.addEventListener('hy-push-state-after', decorate);
+    }
+  }(window, document);
+
   /* === Image lightbox =====================================================
      Any image inside the article opens in a fullscreen viewer on click.
      The candidate list is refreshed after every hy-push-state navigation;

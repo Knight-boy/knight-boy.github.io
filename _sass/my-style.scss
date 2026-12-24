@@ -1138,6 +1138,105 @@ article.post {
   }
 }
 
+/* === PlantUML diagrams =====================================================
+   The PlantUML IIFE in my-scripts.html replaces ```plantuml / ```puml code
+   blocks with `.plantuml-wrap > .plantuml-diagram > img` (SVG data URI).
+   The white panel keeps PlantUML's white-background SVG readable in dark
+   mode; wide diagrams scroll horizontally like Mermaid. */
+.plantuml-wrap {
+  padding: 1rem 0;
+
+  text-align: center;
+  overflow-x: auto;
+
+  .plantuml-diagram {
+    display: inline-block;
+    padding: 1rem;
+
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 0.35rem;
+
+    vertical-align: top;
+  }
+
+  .plantuml-diagram img {
+    display: block;
+
+    /* natural SVG size; `.plantuml-wrap` scrolls instead of shrinking text */
+    max-width: none;
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
+.plantuml-host,
+.plantuml-wrap {
+  background-color: transparent;
+}
+
+.plantuml-host {
+  position: relative;
+
+  min-height: 12rem;
+
+  > code,
+  > pre {
+    visibility: hidden;
+  }
+
+  &::before {
+    content: 'PlantUML 渲染中…';
+
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+
+    animation: plantuml-pending 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes plantuml-pending {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plantuml-host::before {
+    animation: none;
+  }
+}
+
+.plantuml-error {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.75rem 1rem;
+
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  color: var(--gray-text);
+  background: rgba(217, 119, 6, 0.08);
+  border-left: 3px solid #d97706;
+}
+
 /* === Image lightbox =======================================================
    The viewer overlay is built by the lightbox IIFE in my-scripts.html:
    `.lightbox-view` (the enlarged image), `.lightbox-cap` (1 / n counter) and
