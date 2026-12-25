@@ -426,11 +426,27 @@ html.drawer-open .toc-panel {
   }
 
   html.sidebar-collapsed {
-    /* Slid past the viewport by 2rem so the panel's own 1rem-blur drop shadow
-       leaves the screen with it. */
-    hy-drawer:not(.cover) {
+    /* While closed, slide the shadow panel past the viewport by 2rem so its
+       own 1rem-blur drop shadow leaves the screen with it. Scoped to
+       `:not([opened])`: when the menu button opens the drawer, hy-drawer's
+       JS computes the open translate from the theme's sidebar width
+       (`100% - 21rem`, or the dynamic value past 1666px) and ignores this
+       variable. Keeping `calc(100% + 2rem)` while opened left the panel
+       `21rem + 2rem` short of the right edge, exposing the scrim — clicking
+       that blank strip closed the drawer again. `pointer-events` is only
+       disabled while closed for the same reason. */
+    hy-drawer:not(.cover):not([opened]) {
       --hy-drawer-slide-width: calc(100% + 2rem);
       pointer-events: none;
+    }
+
+    /* Drop the slide-width transition while opening: `[opened]` restores the
+       theme's value and has to snap in the same frame the panel starts
+       sliding, otherwise it lags behind the slide and never fills the screen.
+       Closing (attribute removed) keeps the 0.8s transition above, so the
+       panel still slides back out past the left edge. */
+    hy-drawer:not(.cover)[opened] {
+      transition: none;
     }
 
     /* Cover pages (the home page) position their panel from the drawer script
