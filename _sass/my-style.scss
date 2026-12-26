@@ -440,13 +440,19 @@ html.drawer-open .toc-panel {
       pointer-events: none;
     }
 
-    /* Drop the slide-width transition while opening: `[opened]` restores the
-       theme's value and has to snap in the same frame the panel starts
-       sliding, otherwise it lags behind the slide and never fills the screen.
-       Closing (attribute removed) keeps the 0.8s transition above, so the
-       panel still slides back out past the left edge. */
-    hy-drawer:not(.cover)[opened] {
-      transition: none;
+    /* Keep the slide-width offset animating in sync with hy-drawer's own
+       transform tween on open/close. Opening: `[opened]` switches the offset
+       back to the theme's slide width and animates it for ~0.42s, matching
+       the JS tween (`200ms + 0.15 * viewportWidth`), so the panel slides in
+       smoothly from fully off-screen instead of snapping first. Closing:
+       `drawer-open` (mirrored onto <html> until hy-drawer fires
+       `hy-drawer-transitioned`) keeps the same duration while `[opened]` is
+       already gone. The slow 0.8s collapse/expand transition on the
+       `_sidebar-toggle` arrow is unaffected: neither selector matches while
+       the drawer is closed. */
+    hy-drawer:not(.cover)[opened],
+    &.drawer-open hy-drawer:not(.cover) {
+      transition-duration: 0.42s;
     }
 
     /* Cover pages (the home page) position their panel from the drawer script
