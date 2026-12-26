@@ -1,7 +1,7 @@
 ---
 title: "进入 Agent 时代"
 date: 2026-12-25
-modified: 2026-12-25
+modified: 2026-12-25 23:26:56 +08:00
 image: /assets/img/blog/ai-agent-architecture.webp
 description: >
   Agent 时代真正改变的，不是模型又变聪明了多少，而是人的工作方式：从亲手操作工具，转向把目标委托出去，并设计约束、准备上下文、验收结果。本文从趋势与认知转变出发，讲清这场变化为什么发生、人的位置在哪里，以及普通人如何从最小闭环开始进入 Agent 时代。

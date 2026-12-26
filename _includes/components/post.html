@@ -86,7 +86,18 @@
       </span>
       {% endif %}
       {% if no_link_title %}{% if post.modified %}
+      {% comment %}
+        `modified` may carry a time of day, e.g.
+        `modified: 2026-12-27 14:30:05 +08:00` (include the offset so YAML does
+        not read it as UTC). Then show hours/minutes/seconds in the tooltip
+        and the touch-device inline timestamp. Date-only values format as
+        midnight in the site timezone and keep the compact date-only display.
+      {% endcomment %}
       {% assign modified_tip = post.modified | date:'%Y年%-m月%-d日' %}
+      {% assign modified_hms = post.modified | date:'%H:%M:%S' %}
+      {% unless modified_hms == '00:00:00' %}
+        {% assign modified_tip = modified_tip | append:' ' | append:modified_hms %}
+      {% endunless %}
       <time class="post-modified" datetime="{{ post.modified | date_to_xmlschema }}" title="上次更新 {{ modified_tip }}" data-tip="上次更新 {{ modified_tip }}">
         <svg class="modified-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5v5.3l3.4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>最近修改</span>
