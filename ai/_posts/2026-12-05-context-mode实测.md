@@ -1,7 +1,7 @@
 ---
 title: "实测 context-mode：省下的不是 token，是你的读文件习惯"
 date: 2026-12-05
-modified: 2026-12-25
+modified: 2026-12-25 01:49:30 +08:00
 image: /assets/img/blog/ai-agent-architecture.webp
 description: >
   context-mode 宣称能把 99.4% 的工具输出挡在上下文之外。我在自己的博客仓库里做了对照实验：同一任务、同一模型、装与不装各跑一遍，用 step_finish 的 token 数据说话。结论是它确实把 40KB 文件的读取挡在了外面，但整场会话的总 token 反而涨了 5.7%，它自己记录的 kept_out 是 0%。

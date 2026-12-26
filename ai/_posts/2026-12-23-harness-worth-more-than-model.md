@@ -2,7 +2,7 @@
 title: "为什么说 Harness 比模型更值钱：长时程 Agent 的工程拆解"
 date: 2026-12-23
 image: /assets/img/blog/caleb-george.jpg
-modified: 2026-12-25
+modified: 2026-12-25 01:49:30 +08:00
 description: >
   同一个模型，换一套 harness，结果能从“核心玩法坏掉的半成品”变成“能玩的完整应用”。拆解长时程 Agent 的跨会话交接、上下文重置与压缩、生成-评估闭环、多智能体并行与托管运行时，以及为什么模型越强越要重审 harness。
 author: author2

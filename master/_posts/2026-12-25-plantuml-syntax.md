@@ -1,7 +1,7 @@
 ---
 title: "PlantUML 语法教程"
 date: 2026-12-25
-modified: 2026-12-25
+modified: 2026-12-25 05:02:00 +08:00
 image: /assets/img/blog/og-default.jpg
 description: >
   用文本写 UML：本站支持的 PlantUML 图表工具语法速查与在线渲染示例，覆盖顺序图、类图、活动图、部署图、用例图、状态图、ER 图及思维导图、甘特图、JSON、YAML 等扩展图表。

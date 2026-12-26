@@ -2,7 +2,7 @@
 title: "Harness 工程：编码代理框架的架构与设计"
 date: 2026-11-15
 image: /assets/img/blog/caleb-george.jpg
-modified: 2026-12-25
+modified: 2026-12-25 01:49:30 +08:00
 description: >
   把编码代理框架当工程对象讲透：模型是无状态函数，harness 负责状态。上下文组装与压缩的六种策略、权限门控的中断恢复协议、子代理调度与并发，以及贯穿始终的三条底层原则。
 author: author2

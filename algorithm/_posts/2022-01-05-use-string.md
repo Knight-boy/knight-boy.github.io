@@ -1,7 +1,7 @@
 ---
 title: "how to use string"
 date: 2022-01-05
-modified: 2023-03-27
+modified: 2023-03-27 23:14:24 +08:00
 image: /assets/img/blog/IMG_0256.JPG
 description: >
   use string easily!

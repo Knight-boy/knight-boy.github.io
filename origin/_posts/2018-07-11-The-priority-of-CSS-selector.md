@@ -1,7 +1,7 @@
 ---
 title: "CSS选择器的优先级"
 date: 2018-07-11
-modified: 2026-10-31
+modified: 2026-10-31 02:37:19 +08:00
 image: /assets/img/blog/伪类.png
 description: >
   No pain, no gains!

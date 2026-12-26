@@ -1,7 +1,7 @@
 ---
 title:  "块格式化上下文(BFC)"
 date: 2018-08-16
-modified: 2019-04-05
+modified: 2019-04-05 15:27:20 +08:00
 image: /assets/img/blog/og-default.jpg
 description: >
   The picture is not important, the important thing is the content.

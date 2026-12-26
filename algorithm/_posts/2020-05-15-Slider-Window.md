@@ -2,7 +2,7 @@
 layout: post
 title: "Slider Window"
 date: 2020-05-15
-modified: 2026-10-31
+modified: 2026-10-31 02:37:19 +08:00
 image: /assets/img/blog/IMG_0275.JPG
 description: >
   Slider window algorithm!

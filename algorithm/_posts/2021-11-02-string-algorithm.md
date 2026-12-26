@@ -1,7 +1,7 @@
 ---
 title: "string algorithm"
 date: 2021-11-02
-modified: 2026-10-31
+modified: 2026-10-31 02:37:19 +08:00
 image: /assets/img/blog/IMG_0272.JPG
 description: >
   常见字符串求解法

@@ -1,7 +1,7 @@
 ---
 title: "Agent、Skill、MCP、Plugin：四个概念的分工与选型"
 date: 2026-12-24
-modified: 2026-12-24
+modified: 2026-12-24 03:16:59 +08:00
 image: /assets/img/blog/og-default.jpg
 description: >
   Agent、Skill、MCP、Plugin 经常被放在一起比较，其实它们不在同一层：Agent 是决策循环与权限边界，Skill 是按需加载的程序性知识，MCP 是连接外部系统的协议，Plugin 是用代码扩展宿主行为。这篇用多张关系图、场景时序图和决策树讲清四者的分工、OpenCode 里的真实形态、组合场景与常见误区。
