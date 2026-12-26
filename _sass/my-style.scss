@@ -472,9 +472,36 @@ html.drawer-open .toc-panel {
       width: 0;
     }
 
-    .content {
-      margin-left: auto !important;
-      margin-right: auto !important;
+    /* The main column has to glide left as the sidebar slides away (and get
+       pushed back out when it returns). `margin: auto` cannot be animated,
+       so spell the centred position out as numeric margins, keyed to each
+       layout's max-width:
+         reading column  42rem below 90em  → 50% - 21rem
+                         48rem from 90em up → 50% - 24rem
+         card grids      64rem             → 50% - 32rem (clamped to 0 for
+                                             viewports narrower than 64rem)
+       The navbar's inner `.content` mirrors the main column, hence the
+       matching selectors; on grid pages it follows the 64rem formula. */
+    #_main.content:not(.layout-blog):not(.layout-portfolio),
+    #_navbar > .content {
+      margin-left: calc(50% - 21rem);
+      margin-right: calc(50% - 21rem);
+    }
+
+    @media screen and (min-width: 90em) {
+      #_main.content:not(.layout-blog):not(.layout-portfolio),
+      #_navbar > .content {
+        margin-left: calc(50% - 24rem);
+        margin-right: calc(50% - 24rem);
+      }
+    }
+
+    .content.layout-blog,
+    .content.layout-portfolio,
+    body:has(#_main.layout-blog) #_navbar > .content,
+    body:has(#_main.layout-portfolio) #_navbar > .content {
+      margin-left: #{"max(0px, calc(50% - 32rem))"};
+      margin-right: #{"max(0px, calc(50% - 32rem))"};
     }
   }
 }
@@ -1981,25 +2008,27 @@ h1, h2, h3, h4, h5, h6,
    underneath it. Below the breakpoint the theme offsets by `$sidebar-width`
    and those widths are fine as-is. At and above it, centre the grid in the
    space to the right of the drawer: margin-left = drawer + (remaining -
-   64rem) / 2 = 75% - 46rem. `html.sidebar-collapsed` still wins via its
-   `!important` reset. Scoped to the blog/portfolio grids: article pages
-   keep the theme's centred reading column. */
+   64rem) / 2 = 75% - 46rem, and state the leftover right margin explicitly
+   (25% - 18rem) instead of `auto` so toggling the sidebar can animate the
+   margin into the centred collapsed value (see the collapse block above).
+   Scoped to the blog/portfolio grids: article pages keep the theme's
+   centred reading column. */
 @media screen and (min-width: $break-point-dynamic) {
   .content.layout-blog,
   .content.layout-portfolio {
     margin-left: calc(75% - 46rem);
-    margin-right: auto;
+    margin-right: calc(25% - 18rem);
   }
 }
 
 /* The navbar's inner `.content` mirrors the main column, so the icon row is
    flush with the left edge of whatever the page renders. On the grid pages
    `#_main` widens to 64rem (and, past the dynamic breakpoint, shifts right of
-   the drawer) while the navbar kept the narrower reading width: with the
-   sidebar collapsed both columns get `margin: auto`, so the icons drifted
-   towards the middle of the screen instead of sitting above the cards.
-   `:has()` lets the navbar follow `#_main`, which also keeps it right after a
-   push-state navigation swaps the layout without re-rendering the navbar. */
+   the drawer) while the navbar kept the narrower reading width: matching the
+   explicit grid margins keeps the icons above the cards both when the
+   sidebar is open and while it slides collapsed/expanded. `:has()` lets the
+   navbar follow `#_main`, which also keeps it right after a push-state
+   navigation swaps the layout without re-rendering the navbar. */
 @media screen and (min-width: 48em) {
   body:has(#_main.layout-blog) #_navbar > .content,
   body:has(#_main.layout-portfolio) #_navbar > .content {
@@ -2011,7 +2040,19 @@ h1, h2, h3, h4, h5, h6,
   body:has(#_main.layout-blog) #_navbar > .content,
   body:has(#_main.layout-portfolio) #_navbar > .content {
     margin-left: calc(75% - 46rem);
-    margin-right: auto;
+    margin-right: calc(25% - 18rem);
+  }
+}
+
+/* Article/list columns at the dynamic breakpoint: the theme centres them
+   with `margin: auto`. State the equivalent numeric margins so toggling the
+   sidebar can interpolate between explicit values (auto margins cannot be
+   transitioned); grid pages keep their own offsets above. */
+@media screen and (min-width: $break-point-dynamic) {
+  #_main.content:not(.layout-blog):not(.layout-portfolio),
+  #_navbar > .content {
+    margin-left: calc(50% - 24rem);
+    margin-right: calc(50% - 24rem);
   }
 }
 
