@@ -22,6 +22,9 @@ It has two modes:
     var open = false;
     var collapsed = false;
     var hideTimer = null;
+    var overlayTimer = null;
+    var syncRaf = null;
+    var syncing = false;
     try { collapsed = localStorage.getItem('hy-toc') === 'closed'; } catch (e) { collapsed = false; }
 
     /* Inline (wide-screen) collapse, persisted like the sidebar preference:
@@ -68,10 +71,24 @@ It has two modes:
       }
     }
 
+    function showBtn(show) {
+      if (!btn) return;
+      /* CSS fades the tab in/out via `.show` (opacity/transform/visibility)
+         instead of flipping `display`, which used to make it pop. */
+      btn.classList[show ? 'add' : 'remove']('show');
+      if (show) {
+        btn.setAttribute('tabindex', '0');
+        btn.removeAttribute('aria-hidden');
+      } else {
+        btn.setAttribute('tabindex', '-1');
+        btn.setAttribute('aria-hidden', 'true');
+        if (d.activeElement === btn && btn.blur) btn.blur();
+      }
+    }
+
     function setBtn() {
       if (!btn) return;
-      var show = items.length && ((overlay && !open) || (!overlay && collapsed));
-      btn.style.display = show ? 'flex' : 'none';
+      showBtn(!!(items.length && ((overlay && !open) || (!overlay && collapsed))));
     }
 
     function close() {
@@ -84,6 +101,12 @@ It has two modes:
     function handleOutside(e) {
       if (!overlay || !open) return;
       var t = e.target;
+      if (!t) return;
+      /* Clicking the sidebar toggle must not close an open overlay TOC:
+         the panel stays open and glides/morphs with the sidebar instead. */
+      var sToggle = d.getElementById('_sidebar-toggle');
+      if (sToggle && (t === sToggle || (sToggle.contains && sToggle.contains(t)) ||
+          (t.closest && t.closest('#_sidebar-toggle')))) return;
       var inPanel = panel && (t === panel || panel.contains(t));
       var inBtn = btn && (t === btn || btn.contains(t));
       if (!inPanel && !inBtn) close();
@@ -99,26 +122,76 @@ It has two modes:
       if (collapsed) { setCollapsed(false); apply(); }
     }
 
-    function hide() {
-      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-      if (panel) {
-        panel.style.display = 'none';
-        panel.classList.remove('toc-closing');
-      }
-      if (btn) btn.style.display = 'none';
+    function stopSync() {
+      if (syncRaf && w.cancelAnimationFrame) w.cancelAnimationFrame(syncRaf);
+      syncRaf = null;
+      syncing = false;
+      if (panel) panel.classList.remove('toc-syncing');
     }
 
-    /* Wide-screen fade (`.toc-closing` in my-style.scss): display the panel
-       first, then drop the class on the next frame so the transition runs;
-       hiding waits for the fade before flipping `display` to none. */
-    function showInline(rect) {
+    function clearOverlayTimer() {
+      if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+    }
+
+    function hide() {
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      clearOverlayTimer();
+      stopSync();
+      if (panel) {
+        panel.style.display = 'none';
+        panel.classList.remove('toc-closing', 'overlay', 'toc-open', 'toc-instant');
+      }
+      showBtn(false);
+    }
+
+    /* An open overlay panel whose sidebar is collapsing past the inline
+       threshold must not vanish abruptly: let the overlay CSS slide/fade it
+       off to the right, then clean up its state via a timer. */
+    function slideOutOverlay() {
+      clearOverlayTimer();
+      panel.classList.remove('toc-closing', 'toc-instant');
+      panel.classList.remove('toc-open');
+      overlayTimer = setTimeout(function () {
+        overlayTimer = null;
+        if (overlay || open || !collapsed) return;
+        panel.style.display = 'none';
+        panel.classList.remove('overlay');
+      }, 650); /* just past the 0.6s overlay slide/fade */
+    }
+
+    /* Continuous overlay(open) -> inline morph: keep the panel visible at
+       opacity 1, commit its current box without a transition, then let the
+       regular left/width transition glide to the inline position. */
+    function morphOverlayToInline(rect) {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      clearOverlayTimer();
+      var pr = panel.getBoundingClientRect();
+      panel.classList.add('toc-instant');
+      panel.classList.remove('overlay', 'toc-closing', 'toc-open');
+      panel.style.display = 'block';
+      panel.style.left = Math.round(pr.left) + 'px';
+      panel.style.width = Math.round(pr.width) + 'px';
+      void panel.offsetWidth; /* commit the overlay box without animating */
+      panel.classList.remove('toc-instant');
       panel.style.left = Math.round(rect.right + 16) + 'px';
       panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
-      if (panel.style.display !== 'block') {
+    }
+
+    /* Wide-screen fade (`.toc-closing` in my-style.scss): commit the hidden
+       start state without a transition, then drop the class so the fade-in
+       runs. Also handles entering inline mode from overlay/hidden, where
+       opacity was already 1, via the one-frame `.toc-instant` helper. */
+    function showInline(rect) {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      clearOverlayTimer();
+      panel.style.left = Math.round(rect.right + 16) + 'px';
+      panel.style.width = Math.round(Math.min(280, w.innerWidth - rect.right - 28)) + 'px';
+      if (panel.classList.contains('overlay') || panel.style.display !== 'block') {
+        panel.classList.remove('overlay');
+        panel.classList.add('toc-instant', 'toc-closing');
         panel.style.display = 'block';
-        panel.classList.add('toc-closing');
         void panel.offsetWidth; /* flush layout so the fade starts from hidden */
+        panel.classList.remove('toc-instant');
         panel.classList.remove('toc-closing');
       } else if (panel.classList.contains('toc-closing')) {
         panel.classList.remove('toc-closing'); /* reverse an in-flight fade-out */
@@ -127,7 +200,10 @@ It has two modes:
 
     function hideInline() {
       if (panel.style.display !== 'block') return;
-      if (hideTimer) clearTimeout(hideTimer);
+      if (panel.classList.contains('overlay')) return;
+      /* Already fading out (e.g. sidebar-sync frames calling apply() again):
+         don't re-arm the timer every frame. */
+      if (hideTimer) return;
       panel.classList.add('toc-closing');
       hideTimer = setTimeout(function () {
         hideTimer = null;
@@ -160,7 +236,7 @@ It has two modes:
       }
     }
 
-    function apply() {
+    function apply(skipHighlight) {
       if (!panel) return;
       if (!items.length || !isPostPage()) { hide(); return; }
 
@@ -168,19 +244,54 @@ It has two modes:
       var main = d.getElementById('_main');
       var rect = main ? main.getBoundingClientRect() : null;
 
+      if (mode === 'inline' && rect && syncing && overlay && open && panel.classList.contains('overlay')) {
+        /* Sidebar still animating with an open overlay TOC: keep it docked
+           in overlay mode until the transition settles, then morph once. */
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        clearOverlayTimer();
+        panel.classList.remove('toc-closing', 'toc-instant');
+        panel.classList.add('overlay', 'toc-open');
+        panel.style.display = 'block';
+        panel.style.left = '';
+        panel.style.width = Math.min(280, Math.round(w.innerWidth * 0.76)) + 'px';
+        setBtn();
+        if (!skipHighlight) highlight();
+        return;
+      }
+
       if (mode === 'inline' && rect) {
+        var wasOverlay = panel.classList.contains('overlay');
+        var wasOpen = overlay && open;
         overlay = false;
         open = false;
-        panel.classList.remove('overlay', 'toc-open');
+        panel.classList.remove('toc-open');
         if (collapsed) {
-          hideInline();
+          if (wasOverlay && wasOpen) {
+            slideOutOverlay();
+          } else if (overlayTimer && wasOverlay) {
+            /* Already sliding out as an overlay: let the timer finish. */
+          } else if (wasOverlay || panel.style.display !== 'block') {
+            /* Coming from closed overlay/hidden: hide immediately so
+               removing `.overlay` never flashes the panel at its old spot. */
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            clearOverlayTimer();
+            panel.classList.remove('overlay', 'toc-closing', 'toc-instant');
+            panel.style.display = 'none';
+          } else {
+            hideInline();
+          }
         } else {
-          showInline(rect);
+          if (wasOverlay && wasOpen) {
+            morphOverlayToInline(rect);
+          } else {
+            showInline(rect);
+          }
         }
       } else if (mode === 'overlay') {
         overlay = true;
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-        panel.classList.remove('toc-closing');
+        clearOverlayTimer();
+        panel.classList.remove('toc-closing', 'toc-instant');
         panel.classList.add('overlay');
         panel.classList[open ? 'add' : 'remove']('toc-open');
         panel.style.display = 'block';
@@ -190,10 +301,56 @@ It has two modes:
         hide();
       }
       setBtn();
-      highlight();
+      if (!skipHighlight) highlight();
+    }
+
+    /* The collapsible sidebar animates `.content` margins over 0.8s; a
+       single resize-time measure only sees the pre-transition geometry.
+       Follow the live #_main rect every frame until it settles, then run a
+       final apply(). `.toc-syncing` drops the panel's left/width transition
+       lag while tracking (opacity fades are kept). */
+    function syncNow() {
+      return (w.performance && w.performance.now) ? w.performance.now() : Date.now();
+    }
+
+    function startSync() {
+      if (!panel || !items.length || !isPostPage()) return;
+      if (!w.requestAnimationFrame) { apply(); return; }
+      /* Re-clicking mid-transition (reversal) restarts the settle window. */
+      if (syncRaf && w.cancelAnimationFrame) w.cancelAnimationFrame(syncRaf);
+      syncRaf = null;
+      syncing = true;
+      panel.classList.add('toc-syncing');
+      var t0 = syncNow();
+      var lastKey = '';
+      var stable = 0;
+
+      function step() {
+        syncRaf = null;
+        if (!syncing) return;
+        var main = d.getElementById('_main');
+        if (!main) { stopSync(); apply(); return; }
+        var rect = main.getBoundingClientRect();
+        var key = Math.round(rect.left) + ':' + Math.round(rect.right) + ':' + Math.round(rect.width);
+        if (key === lastKey) stable += 1;
+        else { stable = 0; lastKey = key; }
+        apply(true);
+        if (!syncing) return;
+        var elapsed = syncNow() - t0;
+        if (elapsed < 3000 && !(elapsed > 120 && stable >= 5)) {
+          syncRaf = w.requestAnimationFrame(step);
+        } else {
+          stopSync();
+          apply();
+        }
+      }
+
+      apply(true);
+      if (syncing) syncRaf = w.requestAnimationFrame(step);
     }
 
     function buildPanel() {
+      var wasSyncing = syncing;
       if (!panel) {
         panel = d.createElement('aside');
         panel.className = 'toc-panel';
@@ -211,11 +368,14 @@ It has two modes:
         });
         d.body.appendChild(btn);
 
-        w.addEventListener('resize', apply, { 'passive': true });
+        w.addEventListener('resize', function () { apply(); }, { 'passive': true });
+        w.addEventListener('hy-sidebar-toggle', startSync);
         w.addEventListener('scroll', highlight, { 'passive': true });
         d.addEventListener('click', handleOutside);
         d.addEventListener('keydown', onKey);
       }
+      clearOverlayTimer();
+      stopSync();
       panel.innerHTML = '';
       items = [];
 
@@ -272,6 +432,9 @@ It has two modes:
       panel.appendChild(outUl);
       open = false;
       apply();
+      /* A push-state rebuild can land mid-sidebar transition: resume
+         tracking so the TOC never stays stuck on stale geometry. */
+      if (wasSyncing) startSync();
     }
 
     buildPanel();
@@ -333,8 +496,13 @@ It has two modes:
           root.classList.add('sidebar-collapsed');
           try { localStorage.setItem(KEY, 'hidden'); } catch (e) { /* ignore */ }
         }
-        /* Let fixed-position widgets (e.g. the TOC panel) realign. */
-        if (w.dispatchEvent) w.dispatchEvent(new Event('resize'));
+        /* Let fixed-position widgets (e.g. the TOC panel) realign; the
+           dedicated event lets the TOC follow the 0.8s margin transition
+           frame by frame instead of measuring only the starting geometry. */
+        if (w.dispatchEvent) {
+          w.dispatchEvent(new Event('hy-sidebar-toggle'));
+          w.dispatchEvent(new Event('resize'));
+        }
       });
     }
   }(window, document);

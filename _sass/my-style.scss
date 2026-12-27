@@ -45,6 +45,19 @@
     pointer-events: none;
   }
 
+  // While the collapsible sidebar animates `.content` margins over 0.8s,
+  // the script repositions the panel every frame: drop the left/width lag
+  // so the panel stays glued to the content column, keeping the fades.
+  &:not(.overlay).toc-syncing {
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+
+  // One-frame helper used by the script to commit a hidden start state
+  // without animating from a previous mode (e.g. overlay -> inline).
+  &.toc-instant {
+    transition: none !important;
+  }
+
   // Overlay mode (narrow screens): the panel covers the right side of the
   // viewport and slides in when toggled from the `.toc-btn` button.
   &.overlay {
@@ -604,7 +617,7 @@ article.post .post-title,
 // The toggle button pinned to the right edge in overlay mode
 // (created and shown/hidden from `_includes/my-scripts.html`).
 .toc-btn {
-  display: none; // shown by script in overlay mode
+  display: flex; // shown/hidden via `.show` below (opacity/transform/visibility)
   position: fixed;
   z-index: 30;
   top: 50%;
@@ -623,6 +636,21 @@ article.post .post-title,
 
   cursor: pointer;
   user-select: none;
+
+  // Hidden by default; the script toggles `.show`. Keeping the box laid out
+  // lets the tab fade/slide in and out instead of popping via `display`.
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(0.5rem);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+
+  &.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
 
   &:hover,
   &:focus {
