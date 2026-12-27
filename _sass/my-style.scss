@@ -519,6 +519,25 @@ html.drawer-open .toc-panel {
   }
 }
 
+// ============================================================================
+// Narrow-screen closed drawer (<64em).
+// The mobile hy-drawer script leaves a `.5rem` peek (`_peek$`) plus the shadow
+// panel's drop shadow, and `body::before` draws the 8px left divider bar. Once
+// the close slide finishes (`html.drawer-open` is mirrored from
+// `hy-drawer-transitioned`; `[opened]` is set the moment it opens) hide the
+// host and drop the divider so nothing marks the left edge. Cover pages are
+// the sidebar itself and stay untouched.
+// ============================================================================
+@media screen and (max-width: 63.999em) {
+  html:not(.drawer-open) hy-drawer:not(.cover):not([opened]) {
+    visibility: hidden;
+  }
+
+  body::before {
+    display: none;
+  }
+}
+
 // Flip the arrow when the sidebar is hidden (= click to reveal).
 // The icon spans are inline — transform needs a block-level box.
 .sidebar-toggle .icon-arrow-left2 {
