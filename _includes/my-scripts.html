@@ -2290,6 +2290,27 @@ It has two modes:
     if (pushStateEl) pushStateEl.addEventListener('hy-push-state-load', reset);
   }(window, document);
 
+  /* === Disable title FLIP animation ======================================
+     Hydejack's push-state FLIP effect clones a clicked `.flip-title` anchor
+     into `.animation-main h1.page-title` and Web-Animates its transform from
+     the clicked box to the article title's final position. On multi-column
+     cards that reads as the title sliding left. Stripping the class before
+     navigation makes getFlipType() return null, so no FLIP clone/animation
+     is created and navigation keeps the normal fade-out/fade-in only. */
+  !function (w, d) {
+    function stripFlipTitle() {
+      var els = d.querySelectorAll('.flip-title');
+      for (var i = 0; i < els.length; i++) els[i].classList.remove('flip-title');
+    }
+
+    stripFlipTitle();
+    var pushStateEl = d.getElementsByTagName('hy-push-state')[0];
+    if (pushStateEl) {
+      pushStateEl.addEventListener('hy-push-state-load', stripFlipTitle);
+      pushStateEl.addEventListener('hy-push-state-after', stripFlipTitle);
+    }
+  }(window, document);
+
 </script>
 {% comment %}
 <!-- Example for the CloudFlare mail protection script.
